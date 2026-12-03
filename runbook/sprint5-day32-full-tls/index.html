@@ -1686,10 +1686,21 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#tls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TLS 在哪裡結束
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#_1" class="md-nav__link">
     <span class="md-ellipsis">
       
-        先確認加密到哪裡
+        開始之前
       
     </span>
   </a>
@@ -1708,10 +1719,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-haproxy" class="md-nav__link">
+  <a href="#2-rgw-vip-7480" class="md-nav__link">
     <span class="md-ellipsis">
       
-        步驟 2：替 HAProxy 準備後端與入口
+        步驟 2：讓 RGW 讓出 VIP 上的 7480 埠
       
     </span>
   </a>
@@ -1719,10 +1730,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3" class="md-nav__link">
+  <a href="#3-globals-haproxy-tls" class="md-nav__link">
     <span class="md-ellipsis">
       
-        步驟 3：準備憑證與用戶端信任
+        步驟 3：在 globals 打開 HAProxy 與 TLS
       
     </span>
   </a>
@@ -1733,7 +1744,7 @@
   <a href="#4" class="md-nav__link">
     <span class="md-ellipsis">
       
-        步驟 4：更新手動覆寫，再檢查與部署
+        步驟 4：產生憑證、更新手寫設定，再部署
       
     </span>
   </a>
@@ -1744,7 +1755,7 @@
   <a href="#5" class="md-nav__link">
     <span class="md-ellipsis">
       
-        步驟 5：用新入口認證，再確認既有功能
+        步驟 5：用新入口驗證，再盤點其他用戶端
       
     </span>
   </a>
@@ -1768,6 +1779,17 @@
     <span class="md-ellipsis">
       
         CLI 無法驗證憑證簽發者
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#nova-oslo-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keystone 正常，Nova 建 VM 卻回 500
       
     </span>
   </a>
@@ -3976,10 +3998,21 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#tls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TLS 在哪裡結束
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#_1" class="md-nav__link">
     <span class="md-ellipsis">
       
-        先確認加密到哪裡
+        開始之前
       
     </span>
   </a>
@@ -3998,10 +4031,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#2-haproxy" class="md-nav__link">
+  <a href="#2-rgw-vip-7480" class="md-nav__link">
     <span class="md-ellipsis">
       
-        步驟 2：替 HAProxy 準備後端與入口
+        步驟 2：讓 RGW 讓出 VIP 上的 7480 埠
       
     </span>
   </a>
@@ -4009,10 +4042,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3" class="md-nav__link">
+  <a href="#3-globals-haproxy-tls" class="md-nav__link">
     <span class="md-ellipsis">
       
-        步驟 3：準備憑證與用戶端信任
+        步驟 3：在 globals 打開 HAProxy 與 TLS
       
     </span>
   </a>
@@ -4023,7 +4056,7 @@
   <a href="#4" class="md-nav__link">
     <span class="md-ellipsis">
       
-        步驟 4：更新手動覆寫，再檢查與部署
+        步驟 4：產生憑證、更新手寫設定，再部署
       
     </span>
   </a>
@@ -4034,7 +4067,7 @@
   <a href="#5" class="md-nav__link">
     <span class="md-ellipsis">
       
-        步驟 5：用新入口認證，再確認既有功能
+        步驟 5：用新入口驗證，再盤點其他用戶端
       
     </span>
   </a>
@@ -4058,6 +4091,17 @@
     <span class="md-ellipsis">
       
         CLI 無法驗證憑證簽發者
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#nova-oslo-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keystone 正常，Nova 建 VM 卻回 500
       
     </span>
   </a>
@@ -4131,143 +4175,204 @@
 
 
 <h1 id="day-32-api-tls">Day 32：替 API 入口啟用 TLS<a class="headerlink" href="#day-32-api-tls" title="Permanent link">&para;</a></h1>
-<p>同事準備從另一台電腦操作這朵雲，卻發現認證位址仍是 <code>http://</code>。帳號密碼與 token 會經過網路，接下來要讓用戶端驗證伺服器身分，並加密這段連線。本章回到單機環境，為 API 的 VIP 入口啟用 TLS；讀完能區分入口位址、後端服務與 CA 信任造成的連線問題。</p>
-<h2 id="_1">先確認加密到哪裡<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
-<p><strong>TLS</strong> 是保護傳輸內容並驗證連線對象的協定。本課採用 <strong>TLS 終結</strong>：用戶端與 HAProxy 建立加密連線，HAProxy 解密後再轉給 API 服務。前面的 Day 23 已看過 HAProxy 轉送請求，這次多了憑證與加密工作。</p>
-<p><img alt="用戶端以 HTTPS 連到 VIP 上的 HAProxy，HAProxy 再以 HTTP 連到主機上的 API；本章未啟用 backend TLS" src="../../assets/diagrams/os-s5d32-tls-boundary.svg" /></p>
-<p>圖中的兩段連線要分開看。本章打開 internal／external VIP 的 TLS，沒有打開 <code>kolla_enable_tls_backend</code>，因此不代表後端、RabbitMQ、資料庫或 VM 流量也已加密。兩個入口開關如下：</p>
+<p>同事要從自己的電腦操作這朵雲。你把 <code>admin-openrc.sh</code> 傳給他，他打開一看，<code>OS_AUTH_URL</code> 寫的是 <code>http://10.0.0.4:5000</code>。這表示他輸入的密碼、Keystone 發回來的 token，之後每一次 API 請求，都會以明文經過公司網路，能側錄這段網路的人都讀得到。Day 1 到現在都在同一台主機上操作，這件事不明顯；一旦有人從別處連進來，就得處理。</p>
+<p>這一章替單機環境的 API 入口加上 TLS：用戶端連線時先驗證伺服器的憑證，再把內容加密。動手之後會發現，加密這件事本身只要兩個開關，真正要改的是「入口在哪裡」：API 的位址要換、佔用埠的服務要讓位、每個用戶端都要認得新的憑證。讀完這章，HTTPS 上線後某個用戶端連不上時，你能分辨問題出在入口位址、沒跟著改的手寫設定，還是用戶端不信任 CA，並知道回哪一步查。</p>
+<h2 id="tls">TLS 在哪裡結束<a class="headerlink" href="#tls" title="Permanent link">&para;</a></h2>
+<p><strong>TLS</strong> 是 HTTPS 底下的加密協定，握手時伺服器出示憑證，用戶端驗證過才開始傳資料。Kolla 用兩個開關分別打開 internal 與 external 入口的 TLS：</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">kolla_enable_tls_internal</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;yes&quot;</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nt">kolla_enable_tls_external</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;yes&quot;</span>
 </span></code></pre></div>
-<p><strong>開始前需要</strong> Day 1–22 的單機環境、Day 15 的 RGW，以及 Day 27 的額度設定。Day 31 的多節點故障演練是另一套環境；不要把這裡的單機位址直接套進去。以下 <code>10.0.0.4</code> 是實驗主機、<code>10.0.0.250</code> 是預留的 API VIP，必須換成自己網段中已配置的位址。</p>
-<p>本章保留了設定與結果摘要，但沒有完整 Azure 網卡參數、VIP 持久化 service 檔及所有用戶端遷移步驟。可以用它理解變更與檢查順序；要重做前，須依官方文件補齊這些設定，不能直接執行含 <code>...</code> 的摘要。</p>
+<p>這兩個開關管的是 VIP 上的入口，見 <a href="https://docs.openstack.org/kolla-ansible/2025.1/admin/tls.html#tls-configuration-for-internal-external-vip">Kolla-Ansible TLS 指南的 VIP 設定</a>。加密由 HAProxy 處理：用戶端用 HTTPS 連到 HAProxy，HAProxy 解密後，再把請求轉給後面的 Keystone、Nova 等服務。加密在中途某個元件解開，這種做法叫 <strong>TLS 終結</strong>（TLS termination）。HAProxy 和 VIP 在 Day 23 的多節點環境出現過（Day 31 也用那套環境）：VIP 是用戶端共用的服務位址，HAProxy 在 VIP 上收請求、轉給後端。</p>
+<p>問題是單機環境沒有 HAProxy。Day 1 只有一台主機，不需要負載平衡，所以把它關了，VIP 直接填主機 IP，API 服務自己聽在 <code>10.0.0.4</code> 上。下圖把改動前後的入口畫在一起，上半是 Day 1 到 Day 31 的單機，下半是本章做完的樣子：</p>
+<p><img alt="上半：openstack CLI 用明文 HTTP 直接連到聽在 10.0.0.4 的 API 與 RGW。下半：CLI 用 HTTPS 連到 VIP 10.0.0.250 上的 HAProxy，HAProxy 解密後以 HTTP 轉給改聽 10.0.0.4 的 API 與 RGW" src="../../assets/diagrams/os-s5d32-tls-boundary.svg" /></p>
+<p>從圖上可以看到兩件事。第一，下半多了一個獨立位址 <code>10.0.0.250</code>，HAProxy 要佔用它，後端服務得退回主機 IP，這是步驟 1、2 的工作。第二，加密只涵蓋 CLI 到 HAProxy 這一段；HAProxy 到後端仍是 HTTP。後端也要加密時改開 <code>kolla_enable_tls_backend</code>，預設是關的，見 <a href="https://docs.openstack.org/kolla-ansible/2025.1/admin/tls.html#back-end-tls-configuration">TLS 指南的 backend TLS 一節</a>。本章不開它，所以主機內部的 API、RabbitMQ、資料庫連線都還是原樣。</p>
+<h2 id="_1">開始之前<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
+<p>你需要 Day 1–22 的單機環境、Day 15 的 RGW 與 Day 27 的 Nova 額度設定。Day 23、Day 31 用的多節點環境是另一套機器，這一章不用它，位址也不要混用。文中 <code>10.0.0.4</code> 是實驗主機的 IP，<code>10.0.0.250</code> 是要新增的 VIP，換成你自己子網路裡沒被使用的位址。</p>
+<p>這章練的是看懂改入口時每項設定的用途，以及部署後怎麼判讀結果。步驟 1 缺 Azure 指令的完整參數與保留 VIP 的 systemd unit，要照做得依步驟裡附的文件自己補齊；其餘設定與檢查都在文中。</p>
+<p>除了步驟 1 的 Azure 指令要在登入 Azure CLI 的電腦上執行，其他指令都在實驗主機上執行：<code>kolla-ansible</code> 先進 Day 15 用的 venv（<code>source ~/kolla-venv/bin/activate</code>），<code>ceph</code> 指令透過 <code>sudo ./cephadm shell</code> 執行，<code>openstack</code> 指令用 admin 身分。</p>
 <h2 id="1-vip">步驟 1：讓 VIP 與主機位址分開<a class="headerlink" href="#1-vip" title="Permanent link">&para;</a></h2>
-<p>Day 1 的單機配置關閉 HAProxy，API 直接使用主機 IP。以下是要調整的原有設定：</p>
+<p>單機環境目前的入口設定是這三行，VIP 直接等於主機 IP：</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">enable_haproxy</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;no&quot;</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nt">enable_proxysql</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;no&quot;</span>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nt">kolla_internal_vip_address</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;10.0.0.4&quot;</span><span class="w">    </span><span class="c1"># 主機 IP</span>
 </span></code></pre></div>
-<p>現在 HAProxy 要在 VIP 接收連線，API 容器則仍使用主機位址。Azure 網卡先登記 secondary private IP，Linux 介面也要有這個位址。Azure 這行省略了 resource group、NIC 名稱與 IP configuration 名稱，不能原樣執行：</p>
+<p>要讓 HAProxy 和後端服務各用一個位址，先給主機第二個 IP。在 Azure 上這要做兩層：平台層替網卡登記一個 secondary private IP，否則 Azure 不會把送往這個位址的封包交給 VM；作業系統層再把位址加到網卡上。</p>
+<div class="admonition note">
+<p class="admonition-title">只保留關鍵片段</p>
+<p>本節第一個區塊省略了 resource group、網卡名稱與 IP configuration 名稱（<code>...</code>），不能直接執行；完整參數見下一個區塊的官方寫法。</p>
+</div>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># Azure 層:給網卡加一個 secondary private IP</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>az<span class="w"> </span>network<span class="w"> </span>nic<span class="w"> </span>ip-config<span class="w"> </span>create<span class="w"> </span>...<span class="w"> </span>--private-ip-address<span class="w"> </span><span class="m">10</span>.0.0.250
 </span></code></pre></div>
-<p>登記完成後，以下是當時加入 Linux 介面的動作；<code>eth0</code> 必須對應自己的 API 介面，且此命令本身不會跨重開機保存：</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># OS 層:把 10.0.0.250 接上 eth0</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>sudo<span class="w"> </span>ip<span class="w"> </span>addr<span class="w"> </span>add<span class="w"> </span><span class="m">10</span>.0.0.250/32<span class="w"> </span>dev<span class="w"> </span>eth0
+<p><code>az network nic ip-config create</code> 的必要參數是 IP configuration 名稱、網卡名稱與 resource group，三個值都換成自己環境的名稱。這一步需要能修改這台 VM 網卡的 Azure 權限。</p>
+<div class="admonition note">
+<p class="admonition-title">依官方文件整理，未實跑</p>
+<p>來源：<a href="https://learn.microsoft.com/en-us/cli/azure/network/nic/ip-config?view=azure-cli-latest#az-network-nic-ip-config-create">Azure CLI <code>az network nic ip-config create</code></a></p>
+</div>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>az<span class="w"> </span>network<span class="w"> </span>nic<span class="w"> </span>ip-config<span class="w"> </span>create<span class="w"> </span>--resource-group<span class="w"> </span>&lt;資源群組&gt;<span class="w"> </span>--nic-name<span class="w"> </span>&lt;網卡名稱&gt;<span class="w"> </span>--name<span class="w"> </span>&lt;IP<span class="w"> </span>設定名稱&gt;<span class="w"> </span>--private-ip-address<span class="w"> </span><span class="m">10</span>.0.0.250
 </span></code></pre></div>
-<p>加入後要確認主機名稱仍解析到主 IP，Ansible 的 <code>api_interface</code> 位址也仍是主 IP。若 prechecks 出現 <code>Hostname has to resolve uniquely to the IP address of api_interface</code>，核對主機名稱解析、介面主要位址與 Ansible facts 是否一致。預期的配置關係如下：</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>inet 10.0.0.4/24   metric 100 ... eth0     ← 主
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>inet 10.0.0.250/32 ...          eth0       ← 次要
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>ansible fact address: 10.0.0.4             ← 對了
+<p>接著回到實驗主機，用 sudo 把位址加到網卡上。<code>eth0</code> 要換成 Kolla 的 <code>api_interface</code>：</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># OS 層:把 10.0.0.250 接上 eth0</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>sudo<span class="w"> </span>ip<span class="w"> </span>addr<span class="w"> </span>add<span class="w"> </span><span class="m">10</span>.0.0.250/32<span class="w"> </span>dev<span class="w"> </span>eth0
 </span></code></pre></div>
-<p>本課用開機後執行的 systemd oneshot 保留次要位址，但未附完整 unit。若自行改用 Netplan，需檢查位址順序與 Ansible facts，不能假定任何 Netplan 配置都會選錯主 IP。</p>
-<h2 id="2-haproxy">步驟 2：替 HAProxy 準備後端與入口<a class="headerlink" href="#2-haproxy" title="Permanent link">&para;</a></h2>
-<p>RGW 在 Day 15 由 cephadm 管理，原先監聽所有本機位址的 <code>7480</code> 埠。HAProxy 現在要使用 VIP 的同一個埠，RGW 得改成只監聽主機 IP。以下在可使用 Ceph 管理命令的 cephadm shell 執行；<code>&lt;daemon&gt;</code> 必須換成實際 RGW daemon 識別名稱，不能保留括號：</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>ceph<span class="w"> </span>config<span class="w"> </span><span class="nb">set</span><span class="w"> </span>client.rgw.&lt;daemon&gt;<span class="w"> </span>rgw_frontends<span class="w"> </span><span class="s1">&#39;beast endpoint=10.0.0.4:7480&#39;</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>ceph<span class="w"> </span>orch<span class="w"> </span>restart<span class="w"> </span>rgw.kolla
+<p>加上之後，網卡有一個<strong>主要位址</strong>和一個<strong>次要位址</strong>。主機名稱的解析結果、Ansible 收集到的主機位址（facts），都必須還是 <code>10.0.0.4</code>。預期的配置關係如下：</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>inet 10.0.0.4/24   metric 100 ... eth0     ← 主
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>inet 10.0.0.250/32 ...          eth0       ← 次要
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>ansible fact address: 10.0.0.4             ← 對了
 </span></code></pre></div>
-<p>這是本課使用的 daemon 級設定；改完要確認實際監聽位址。daemon 名稱與設定層級不同時，不能只根據重啟成功就認定綁定已改。</p>
-<p>在 <code>/etc/kolla/globals.yml</code> 啟用 <code>enable_ceph_rgw_loadbalancer</code>，並列出 HAProxy 要轉送的 RGW 後端。這段的 <code>host</code>、<code>ip</code> 必須對應目前 RGW 主機：</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nt">ceph_rgw_hosts</span><span class="p">:</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">openstack-lab</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span><span class="nt">ip</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.0.0.4</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="w">    </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">7480</span>
+<p>第一行 <code>10.0.0.4/24</code> 是主要位址，第二行 <code>/32</code> 的 VIP 是次要位址；第三行是 Ansible 認定的主機位址，仍是 <code>10.0.0.4</code>。</p>
+<p>這層關係沒對上時，prechecks 會擋。Kolla 的 RabbitMQ prechecks 用 <code>getent</code> 解析主機名稱，結果必須是 <code>api_interface</code> 的位址，否則停在 <code>Hostname has to resolve uniquely to the IP address of api_interface</code>，見 <a href="https://opendev.org/openstack/kolla-ansible/src/branch/unmaintained/2025.1/ansible/roles/rabbitmq/tasks/precheck.yml">rabbitmq 的 precheck.yml</a>。訊息沒提 VIP，看到它時先比對主機名稱解析、網卡位址與 Ansible facts。網卡位址可以用 <code>ip address show</code> 看，Ansible facts 用 <code>setup</code> 模組查（在 Kolla 的 venv 裡執行，<code>eth0</code> 同樣換成你的 <code>api_interface</code>）：</p>
+<div class="admonition note">
+<p class="admonition-title">依官方文件整理，未實跑</p>
+<p>來源：<a href="https://man7.org/linux/man-pages/man8/ip-address.8.html">ip-address(8)</a>、<a href="https://docs.ansible.com/ansible/latest/collections/ansible/builtin/setup_module.html">Ansible setup 模組的範例</a></p>
+</div>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>ip<span class="w"> </span>address<span class="w"> </span>show<span class="w"> </span>dev<span class="w"> </span>eth0
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>ansible<span class="w"> </span>-i<span class="w"> </span>~/all-in-one<span class="w"> </span>all<span class="w"> </span>-m<span class="w"> </span>ansible.builtin.setup<span class="w"> </span>-a<span class="w"> </span><span class="s1">&#39;filter=ansible_eth0&#39;</span>
 </span></code></pre></div>
-<p>接著調整 VIP、HAProxy 與 TLS。ProxySQL 是此部署的資料庫代理設定，不是所有 TLS 部署都必須採用的加密元件。</p>
-<p>Day 15 在 <code>/etc/kolla/globals.yml</code> 把兩個 RGW FQDN 寫成主機 IP；只改 <code>kolla_internal_vip_address</code> 不會覆蓋這些值。依 <a href="https://docs.openstack.org/kolla-ansible/2025.1/reference/storage/external-ceph-guide.html#keystone-integration">Kolla-Ansible 的 RGW 設定</a>，<code>ceph_rgw_internal_fqdn</code> 與 <code>ceph_rgw_external_fqdn</code> 分別決定 internal 與 public endpoint 的主機位址。沿用本章 VIP 時，應將原有設定改為 <code>ceph_rgw_internal_fqdn: "10.0.0.250"</code> 與 <code>ceph_rgw_external_fqdn: "10.0.0.250"</code>。修正後的寫法本課沒有實跑。</p>
-<p><code>kolla_copy_ca_into_containers</code> 會把 CA 憑證放入服務容器的信任庫；它不會自動讓每一支外部 CLI 都信任 CA。<strong>CA bundle</strong> 是受信任 CA 憑證集合。使用 Ubuntu 容器時，依<a href="https://docs.openstack.org/kolla-ansible/2025.1/admin/tls.html#quick-start">官方 TLS 指南</a>，還要在 <code>/etc/kolla/globals.yml</code> 補上 <code>openstack_cacert: /etc/ssl/certs/ca-certificates.crt</code>，讓服務使用容器內的信任庫。修正後的寫法本課沒有實跑。</p>
-<p>以下保留原有設定節錄：</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nt">kolla_internal_vip_address</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;10.0.0.250&quot;</span><span class="w">     </span><span class="c1"># 從主機 IP 改成 VIP</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nt">enable_haproxy</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;yes&quot;</span><span class="w">                         </span><span class="c1"># 啟用 HAProxy</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nt">enable_proxysql</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;yes&quot;</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="nt">kolla_enable_tls_internal</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;yes&quot;</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="nt">kolla_enable_tls_external</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;yes&quot;</span>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="nt">kolla_copy_ca_into_containers</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;yes&quot;</span><span class="w">          </span><span class="c1"># 讓容器信任自簽 CA</span>
+<p>第一條列出網卡上的位址；第二條印出 Ansible 看到的這張網卡，<code>ipv4</code> 底下的 <code>address</code> 就是 Ansible 認定的位址。拿這兩條的結果對照上面的預期關係。</p>
+<p><code>ip addr add</code> 加的位址重開機就消失。本課的做法是寫一個開機後執行一次的 systemd service（<code>Type=oneshot</code>），重新執行上面那行。unit 的寫法見 <a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html#Type=">systemd.service 的 <code>Type=</code> 說明</a>。改用 Netplan 寫進設定檔也可以，但寫完要重新檢查上面三行，確認主要位址沒有被換掉。</p>
+<h2 id="2-rgw-vip-7480">步驟 2：讓 RGW 讓出 VIP 上的 7480 埠<a class="headerlink" href="#2-rgw-vip-7480" title="Permanent link">&para;</a></h2>
+<p>Day 15 用 cephadm 開的 RGW 聽在 7480 埠，而且聽的是主機上所有位址，VIP 加上去之後也包含 <code>10.0.0.250:7480</code>。HAProxy 要在 VIP 的同一個埠提供物件儲存入口，兩邊會搶。Kolla 的 loadbalancer prechecks 有一項「Checking free port for Ceph RadosGW HAProxy」，部署 HAProxy 前會確認 VIP 上的 RGW 埠沒有程式在聽；RGW 沒讓位，這一項就過不了，見 <a href="https://opendev.org/openstack/kolla-ansible/src/branch/unmaintained/2025.1/ansible/roles/loadbalancer/tasks/precheck.yml">loadbalancer 的 precheck.yml</a>。</p>
+<p>RGW 的監聽位址可以設在 daemon 層級，設定對象是 <code>client.rgw.&lt;daemon&gt;</code>，<code>&lt;daemon&gt;</code> 是那個 RGW daemon 的名稱。先列出 Day 15 建的 <code>kolla</code> 服務底下有哪些 daemon：</p>
+<div class="admonition note">
+<p class="admonition-title">依官方文件整理，未實跑</p>
+<p>來源：<a href="https://docs.ceph.com/en/latest/cephadm/services/#daemon-status">cephadm 文件的 Daemon Status</a></p>
+</div>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>sudo<span class="w"> </span>./cephadm<span class="w"> </span>shell<span class="w"> </span>--<span class="w"> </span>ceph<span class="w"> </span>orch<span class="w"> </span>ps<span class="w"> </span>--service_name<span class="w"> </span>rgw.kolla
 </span></code></pre></div>
-<h2 id="3">步驟 3：準備憑證與用戶端信任<a class="headerlink" href="#3" title="Permanent link">&para;</a></h2>
-<p><strong>CA</strong> 是簽發憑證的機構或管理系統。用戶端信任 CA，才能驗證伺服器出示的憑證；憑證中的名稱或 IP 也必須符合實際連線位址。</p>
-<p>Kolla 提供測試憑證產生工具：</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>kolla-ansible<span class="w"> </span>certificates<span class="w"> </span>-i<span class="w"> </span>~/all-in-one
+<p>從列出的 daemon 中找到這個 RGW daemon 的識別名稱，用它取代下面的 <code>&lt;daemon&gt;</code>，角括號不要保留。接著進 <code>sudo ./cephadm shell</code>，把監聽位址改成主機 IP，再重啟 RGW 服務：</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>ceph<span class="w"> </span>config<span class="w"> </span><span class="nb">set</span><span class="w"> </span>client.rgw.&lt;daemon&gt;<span class="w"> </span>rgw_frontends<span class="w"> </span><span class="s1">&#39;beast endpoint=10.0.0.4:7480&#39;</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>ceph<span class="w"> </span>orch<span class="w"> </span>restart<span class="w"> </span>rgw.kolla
 </span></code></pre></div>
-<p>本課憑證資訊節錄如下。<code>issuer</code> 是簽發者，<code>notAfter</code> 是有效期限，自己的憑證要另行確認：</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>subject=C = US, ST = NC, L = RTP, OU = kolla
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>issuer=CN = KollaTestCA
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>notBefore=Jul 16 08:05:09 2026 GMT
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>notAfter =Jul 16 08:05:09 2027 GMT
+<p>這是 daemon 層級的設定。daemon 名稱填錯，或者有其他層級的設定蓋過它時，RGW 照樣能重啟成功，綁定卻沒改，所以改完要確認實際監聽位址：用 Day 1 教過的 <code>ss -tlnp</code> 看 7480，聽的應該是 <code>10.0.0.4</code>，而不是所有位址。</p>
+<p>RGW 讓位之後，HAProxy 要知道把物件儲存的請求轉給誰。Kolla 預設會替 RGW 建 HAProxy 入口（<code>enable_ceph_rgw_loadbalancer</code>），但後端要你用 <code>ceph_rgw_hosts</code> 列出來；沒列時 prechecks 會直接問你：<code>Ceph RadosGW load balancer configuration is enabled (enable_ceph_rgw_loadbalancer) but no HAProxy members are configured. Have you set ceph_rgw_hosts?</code>，見 <a href="https://opendev.org/openstack/kolla-ansible/src/branch/unmaintained/2025.1/ansible/roles/ceph-rgw/tasks/precheck.yml">ceph-rgw 的 precheck.yml</a>。在 <code>/etc/kolla/globals.yml</code> 加上 RGW 所在的主機名稱、IP 與埠：</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nt">ceph_rgw_hosts</span><span class="p">:</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">openstack-lab</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="nt">ip</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.0.0.4</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">    </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">7480</span>
 </span></code></pre></div>
-<p><code>KollaTestCA</code> 是 Kolla 產生的簡易測試 CA，官方不建議用在正式部署。<strong>私有 PKI</strong> 是組織管理憑證簽發、更新與撤銷的制度與工具。公司管理的私有 PKI 可以用於正式環境；問題不是「私有 CA 一律不能用」，而是要具備受控的簽發、金鑰保護、輪替與信任散布流程。</p>
-<p>CLI 的 openrc 另外需要 CA 路徑，先在 globals 設定：</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nt">kolla_admin_openrc_cacert</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;{{</span><span class="nv"> </span><span class="s">kolla_certificates_dir</span><span class="nv"> </span><span class="s">}}/ca/root.crt&quot;</span>
+<p><code>openstack-lab</code> 是本課的主機名稱，換成你自己的。</p>
+<p>最後是寫進 Keystone 目錄的 RGW 位址。Day 15 在 globals 把 <code>ceph_rgw_internal_fqdn</code> 與 <code>ceph_rgw_external_fqdn</code> 寫成主機 IP，因為那時沒有 HAProxy。這兩個值決定 object-store 的 internal 與 public endpoint 用哪個主機位址（見 <a href="https://docs.openstack.org/kolla-ansible/2025.1/reference/storage/external-ceph-guide.html#keystone-integration">Kolla-Ansible 外部 Ceph 指南的 Keystone 整合</a>），改 VIP 不會連帶改掉它們。沒改的話，endpoint 會繼續指向 <code>10.0.0.4</code>，用戶端就繞過 HAProxy、走明文。把 Day 15 那兩行換成 VIP：</p>
+<div class="admonition note">
+<p class="admonition-title">依官方文件整理，未實跑</p>
+<p>來源：<a href="https://docs.openstack.org/kolla-ansible/2025.1/reference/storage/external-ceph-guide.html#keystone-integration">Kolla-Ansible 外部 Ceph 指南的 Keystone 整合</a></p>
+</div>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nt">ceph_rgw_internal_fqdn</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;10.0.0.250&quot;</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="nt">ceph_rgw_external_fqdn</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;10.0.0.250&quot;</span>
 </span></code></pre></div>
-<p>這個路徑必須在執行 CLI 的電腦上存在。把 openrc 複製到別台電腦時，也要安全地提供公開 CA 憑證；不要複製 CA 私鑰。</p>
-<h2 id="4">步驟 4：更新手動覆寫，再檢查與部署<a class="headerlink" href="#4" title="Permanent link">&para;</a></h2>
-<p>Day 27 的 Nova <code>[oslo_limit]</code> 會呼叫 Keystone 查額度。若這段手動設定仍指向舊 HTTP 位址，入口改址後就會失敗。在原本的 Nova 設定覆寫中更新它：</p>
-<div class="language-ini highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="k">[oslo_limit]</span>
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="na">auth_url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">https://10.0.0.250:5000/v3</span>
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="na">cafile</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">/etc/ssl/certs/ca-certificates.crt</span>
+<h2 id="3-globals-haproxy-tls">步驟 3：在 globals 打開 HAProxy 與 TLS<a class="headerlink" href="#3-globals-haproxy-tls" title="Permanent link">&para;</a></h2>
+<p>這一步的設定有一半跟 CA 有關，先講它是什麼。<strong>CA</strong>（certificate authority）是簽發憑證的一方。用戶端手上有 CA 的憑證，才能確認伺服器出示的憑證是它簽的。下一步會用 Kolla 自己產生一個 CA，這個 CA 沒有公開的信任鏈，作業系統與瀏覽器都不認得它，所以每個要連 HTTPS 入口的程式都得另外拿到它的憑證。</p>
+<p>另一個要一起打開的是 ProxySQL，它是資料庫連線的代理。Day 1 關掉它，是因為 VIP 等於主機 IP 時，ProxySQL 和 MariaDB 都要聽 <code>10.0.0.4:3306</code>，MariaDB 會起不來。現在 VIP 是獨立位址，ProxySQL 聽 VIP、MariaDB 聽主機 IP，這個衝突就不存在了。它跟 TLS 沒有直接關係，只是隨著 VIP 分開一併回到 Kolla 的預設。</p>
+<p>在 <code>/etc/kolla/globals.yml</code> 把 VIP 換成新位址，打開 HAProxy、ProxySQL 與兩個 TLS 開關：</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nt">kolla_internal_vip_address</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;10.0.0.250&quot;</span><span class="w">     </span><span class="c1"># 從主機 IP 改成 VIP</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="nt">enable_haproxy</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;yes&quot;</span><span class="w">                         </span><span class="c1"># 啟用 HAProxy</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="nt">enable_proxysql</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;yes&quot;</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="nt">kolla_enable_tls_internal</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;yes&quot;</span>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="nt">kolla_enable_tls_external</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;yes&quot;</span>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="nt">kolla_copy_ca_into_containers</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;yes&quot;</span><span class="w">          </span><span class="c1"># 讓容器信任自簽 CA</span>
 </span></code></pre></div>
-<p><code>cafile</code> 是 Nova 容器內的信任庫路徑，要確認新 CA 已放進該容器。這類手動覆寫不會因為 globals 的 VIP 改變就自動改好。</p>
-<p>設定備妥後，依 Day 22 的順序執行全量 <code>prechecks</code>、<code>deploy</code>、<code>post-deploy</code>，使用單機 inventory。遇到錯誤先修正再繼續；本課完成時的摘要如下，數量只對應當時環境：</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>=== prechecks ===
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>localhost  : ok=142  failed=0
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>=== 全量 deploy ===
-</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>localhost  : ok=872  changed=342  failed=0
-</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>=== post-deploy(重產 openrc)===
-</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>localhost  : ok=10   changed=6    failed=0
+<p>這裡只設 internal VIP。Kolla 把這種 internal 與 external 共用同一個位址的做法稱為 combined，external VIP 沿用預設值，所有 API 請求都走同一個位址，見 <a href="https://docs.openstack.org/kolla-ansible/2025.1/admin/advanced-configuration.html#endpoint-network-configuration">Kolla-Ansible 的 Endpoint Network Configuration</a>。所以兩個 TLS 開關打開的都是 <code>10.0.0.250</code> 上的入口，步驟 5 查到的 public 與 internal endpoint 也都是這個位址。</p>
+<p>最後一行 <code>kolla_copy_ca_into_containers</code> 管的是服務容器：Kolla 會把 <code>/etc/kolla/certificates/ca</code> 裡的 CA 憑證複製進每個服務容器，在容器啟動時裝進系統的信任庫，見 <a href="https://docs.openstack.org/kolla-ansible/2025.1/admin/tls.html#adding-ca-certificates-to-the-service-containers">TLS 指南的說明</a>。由此推論，服務之間經 VIP 互相呼叫時（例如 Nova 呼叫 Keystone），驗證憑證用的就是這份信任庫。</p>
+<p>服務還要知道信任庫在哪裡。容器裡收集所有受信任 CA 憑證的那個檔案叫 <strong>CA bundle</strong>；Ubuntu 映像的位置是 <code>/etc/ssl/certs/ca-certificates.crt</code>，TLS 指南的快速入門要求在 globals 用 <code>openstack_cacert</code> 指給服務使用：</p>
+<div class="admonition note">
+<p class="admonition-title">依官方文件整理，未實跑</p>
+<p>來源：<a href="https://docs.openstack.org/kolla-ansible/2025.1/admin/tls.html#quick-start">Kolla-Ansible TLS 指南的 Quick Start</a></p>
+</div>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nt">openstack_cacert</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;/etc/ssl/certs/ca-certificates.crt&quot;</span>
 </span></code></pre></div>
-<p><code>failed=0</code> 表示這幾次 Ansible 作業沒有回報失敗，接下來仍須檢查用戶端與服務操作。</p>
-<h2 id="5">步驟 5：用新入口認證，再確認既有功能<a class="headerlink" href="#5" title="Permanent link">&para;</a></h2>
-<p>部署完成後，沿用 Day 15 的指令載入 openrc 並查詢 object-store 入口：</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nb">source</span><span class="w"> </span>/etc/kolla/admin-openrc.sh
-</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>openstack<span class="w"> </span>endpoint<span class="w"> </span>list<span class="w"> </span>--service<span class="w"> </span>object-store<span class="w"> </span>-f<span class="w"> </span>value<span class="w"> </span>-c<span class="w"> </span>Interface<span class="w"> </span>-c<span class="w"> </span>URL
+<p>容器以外的用戶端，Kolla 不會替你處理。admin 的 openrc 要帶哪個 CA 檔，由另一個變數決定，預設沒有設定：</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nt">kolla_admin_openrc_cacert</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;{{</span><span class="nv"> </span><span class="s">kolla_certificates_dir</span><span class="nv"> </span><span class="s">}}/ca/root.crt&quot;</span>
 </span></code></pre></div>
-<p>檢查 internal 與 public 的 URL 是否都使用 HTTPS，主機位址是否為本章的 VIP <code>10.0.0.250</code>，埠與路徑是否仍為 <code>7480/swift/v1</code>。若仍指向 <code>10.0.0.4</code>，回查步驟 2 的兩個 RGW FQDN 設定；這裡未附修正後的查詢輸出。</p>
-<p><code>post-deploy</code> 重新產生的 openrc 應包含新的認證位址：</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>export OS_AUTH_URL=&#39;https://10.0.0.250:5000&#39;
+<p>這個路徑要在每一台使用 openrc 的電腦上都存在，見 <a href="https://docs.openstack.org/kolla-ansible/2025.1/admin/tls.html#configuring-the-openstack-client-for-tls">TLS 指南的 openrc 設定</a>。把 openrc 交給同事時，<code>root.crt</code> 也要一起給，放在同一個路徑或改 openrc 裡的路徑。這是公開的 CA 憑證，可以發出去；同一目錄下的 CA 私鑰不要複製出去，拿到私鑰的人能簽出這朵雲會信任的任何憑證。</p>
+<h2 id="4">步驟 4：產生憑證、更新手寫設定，再部署<a class="headerlink" href="#4" title="Permanent link">&para;</a></h2>
+<p>Kolla 提供產生測試 CA 與服務憑證的指令。依 <a href="https://docs.openstack.org/kolla-ansible/2025.1/admin/tls.html#generating-a-private-certificate-authority">TLS 指南的說明</a>，它根據 <code>globals.yml</code> 的內容產生憑證；由此推論，要等步驟 3 的 VIP 改好再執行，憑證才會對應新的入口。</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>kolla-ansible<span class="w"> </span>certificates<span class="w"> </span>-i<span class="w"> </span>~/all-in-one
 </span></code></pre></div>
-<p>若用戶端尚未信任 CA，會看到：</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>SSLError: certificate verify failed: unable to get local issuer certificate
+<p>指令本身不會印出憑證內容。下面是其中一張服務憑證的欄位：</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>subject=C = US, ST = NC, L = RTP, OU = kolla
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>issuer=CN = KollaTestCA
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>notBefore=Jul 16 08:05:09 2026 GMT
+</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>notAfter =Jul 16 08:05:09 2027 GMT
 </span></code></pre></div>
-<p>重新載入包含 <code>OS_CACERT</code> 的 openrc 後，本課可查到 Keystone 的兩個 HTTPS 入口：</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>export OS_CACERT=&#39;/etc/kolla/certificates/ca/root.crt&#39;
-</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>openstack endpoint list --service identity
-</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>  public   https://10.0.0.250:5000
-</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>  internal https://10.0.0.250:5000
+<p><code>issuer</code> 是簽發者，這裡是 Kolla 剛建的 <code>KollaTestCA</code>；<code>notBefore</code> 與 <code>notAfter</code> 是有效期間，一年後到期，到期前要重新簽發。上面的欄位沒有列出憑證涵蓋哪些位址。要確認 <code>10.0.0.250</code> 寫進了憑證，看 Subject Alternative Name 這個擴充欄位。external 入口的憑證預設是 <code>/etc/kolla/certificates/haproxy.pem</code>，internal 入口是同一目錄的 <code>haproxy-internal.pem</code>：</p>
+<div class="admonition note">
+<p class="admonition-title">依官方文件整理，未實跑</p>
+<p>來源：<a href="https://docs.openssl.org/3.0/man1/openssl-x509/">openssl-x509 的 <code>-ext</code> 範例</a>、<a href="https://docs.openstack.org/kolla-ansible/2025.1/admin/tls.html#tls-configuration-for-internal-external-vip">Kolla TLS 指南的憑證路徑</a></p>
+</div>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>sudo<span class="w"> </span>openssl<span class="w"> </span>x509<span class="w"> </span>-in<span class="w"> </span>/etc/kolla/certificates/haproxy-internal.pem<span class="w"> </span>-noout<span class="w"> </span>-ext<span class="w"> </span>subjectAltName
 </span></code></pre></div>
-<p>這只能證明這次認證與 endpoint 查詢成功。下一步還要檢查 Nova 的額度查詢、儲存與 UI，因為它們可能保留不同設定。例如未更新 <code>[oslo_limit]</code> 時會出現：</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>HttpException: 500 ... Unexpected API Error
-</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>nova-api log: The identity service for 10.0.0.4:None exists but does not
-</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>              have any supported versions.
+<p>列出的位址裡沒有 VIP 時，推測是憑證在改 VIP 之前就產生了，改好 globals 後重新產生再部署。</p>
+<p>TLS 指南明說這組 CA 是簡易設定，不適合正式部署。正式環境改用公司管理的私有 CA 或公開 CA 簽的憑證，重點在於簽發、私鑰保護、到期更換與發送 CA 憑證都有人負責。</p>
+<p>現在 CA 有了，下圖列出哪些地方要能驗證它簽的憑證：</p>
+<p><img alt="左邊是 KollaTestCA 的 ca/root.crt，箭頭指向右邊三處：openstack CLI 所在電腦的 openrc OS_CACERT；服務容器的信任庫，由 kolla_copy_ca_into_containers 處理；Nova 的 [oslo_limit]，是 Day 27 手寫的設定，auth_url 與 cafile 要自己改，這一格以橘色標出" src="../../assets/diagrams/os-s5d32-ca-trust.svg" /></p>
+<p>前兩處在步驟 3 已經設好，Kolla 部署時會處理。橘色那一格不一樣：Day 27 在 <code>/etc/kolla/config/nova/nova-api.conf</code> 和 <code>nova-conductor.conf</code> 手寫了 <code>[oslo_limit]</code>，Nova 每次檢查額度都用裡面的 <code>auth_url</code> 連 Keystone。Kolla 改 VIP 時只會更新它自己產生的設定，不會動你手寫的覆寫檔，所以那裡還是 <code>http://10.0.0.4:5000</code>。在兩個覆寫檔裡把這段改成新的入口，並指定信任庫：</p>
+<div class="language-ini highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="k">[oslo_limit]</span>
+</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="na">auth_url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">https://10.0.0.250:5000/v3</span>
+</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="na">cafile</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">/etc/ssl/certs/ca-certificates.crt</span>
 </span></code></pre></div>
-<p>以下為本課操作摘要，包含核心讀取、UI 與 Swift 檔案往返：</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>--- 容器 ---  總數 91 | 不健康:(無)
-</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>--- endpoints 還有非 https 的嗎 ---  (只剩 prometheus 後端,見下)
-</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>--- 核心讀操作 ---  server/volume/network/image/container list 全部正常
-</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>--- UI ---  Skyline https://…:9999 → 200 | Horizon http → 301 轉 https
-</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>--- Swift 往返 ---  上傳下載,hello-rgw.txt 原樣取回
+<p><code>cafile</code> 是 Nova 容器裡的路徑，也就是步驟 3 由 <code>kolla_copy_ca_into_containers</code> 裝進 CA 的信任庫。忘了改這段時，Keystone 認證會正常，Nova 卻在建 VM 時回 500，錯誤見<a href="#nova-oslo-limit">疑難排解</a>。</p>
+<p>設定都備妥後，照 Day 22 的順序對單機 inventory 跑全量 <code>prechecks</code>、<code>deploy</code>，再跑 <code>post-deploy</code> 重新產生 openrc。這次動到入口位址，影響所有服務，不要只帶 <code>--tags</code> 部署部分服務。prechecks 有錯就先修正再往下。</p>
+<p>每個階段跑完，Ansible 最後會印出每台主機的統計（PLAY RECAP）。本課這台 <code>localhost</code> 的三次統計是：prechecks <code>ok=142  failed=0</code>；全量 deploy <code>ok=872  changed=342  failed=0</code>；post-deploy（重產 openrc）<code>ok=10   changed=6    failed=0</code>。<code>ok</code> 與 <code>changed</code> 的數字跟服務數量有關，你的會不一樣；要看的是三次都是 <code>failed=0</code>，也就是沒有失敗的任務。這說明 Ansible 跑完了，用戶端能不能用新入口，要到下一步檢查。</p>
+<h2 id="5">步驟 5：用新入口驗證，再盤點其他用戶端<a class="headerlink" href="#5" title="Permanent link">&para;</a></h2>
+<p>先看 <code>post-deploy</code> 重新產生的 <code>/etc/kolla/admin-openrc.sh</code>，認證位址已經換成 VIP 上的 HTTPS：</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>export OS_AUTH_URL=&#39;https://10.0.0.250:5000&#39;
 </span></code></pre></div>
-<p>容器健康與 list 成功是初步檢查，不代表所有寫入或整合都已驗證。Prometheus catalog 中保留的 HTTP 位址是當時的後端位址；走那個位址的用戶端仍使用 HTTP，不能因為另外有 HTTPS 前端就視為加密。要使用 TLS，必須讓用戶端實際連到已驗證的 HTTPS 入口。</p>
-<p><strong>Magnum／CAPI 沒有在本章重測。</strong> 仍保留 Day 8 cluster 時，應盤點管理叢集的 CAPO 設定、workload cluster 的 CCM／Cinder CSI 設定，以及 Magnum 的服務與 trustee 認證。更新目的位址之外，還要讓各用戶端信任新 CA，再測 LB 與 PVC。本課沒有留下完整遷移步驟，不宣稱那些 cluster 已完成遷移；Day 22 的 Amphora provider 變更也仍須另外處理。</p>
+<p>同一個檔案裡還要有 <code>OS_CACERT</code> 這一行，它來自步驟 3 的 <code>kolla_admin_openrc_cacert</code>：</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>export OS_CACERT=&#39;/etc/kolla/certificates/ca/root.crt&#39;
+</span></code></pre></div>
+<p>用 <code>source</code> 載入這個 openrc，以 admin 身分查 identity 的 endpoint：</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>openstack<span class="w"> </span>endpoint<span class="w"> </span>list<span class="w"> </span>--service<span class="w"> </span>identity
+</span></code></pre></div>
+<p>結果整理成介面與 URL 兩欄：</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>  public   https://10.0.0.250:5000
+</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>  internal https://10.0.0.250:5000
+</span></code></pre></div>
+<p>這條指令能回來，表示 CLI 用 HTTPS 連上 Keystone、驗過憑證、拿到了 token。看結果的兩行：public 與 internal 都是 <code>https</code>，主機都是 VIP <code>10.0.0.250</code>。若指令報 <code>certificate verify failed</code>，是 CLI 沒拿到 CA，見<a href="#mine-6">疑難排解</a>。</p>
+<p>物件儲存的 endpoint 來自步驟 2 的兩個 FQDN 設定，要另外查。指令沿用 <a href="../sprint4-day15-object-storage-rgw/">Day 15 步驟 4</a>：</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="nb">source</span><span class="w"> </span>/etc/kolla/admin-openrc.sh
+</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>openstack<span class="w"> </span>endpoint<span class="w"> </span>list<span class="w"> </span>--service<span class="w"> </span>object-store<span class="w"> </span>-f<span class="w"> </span>value<span class="w"> </span>-c<span class="w"> </span>Interface<span class="w"> </span>-c<span class="w"> </span>URL
+</span></code></pre></div>
+<p>逐項核對 internal 與 public 兩行：協定是不是 <code>https</code>，主機是不是 VIP <code>10.0.0.250</code>，埠與路徑是不是仍為 <code>7480/swift/v1</code>。主機還是 <code>10.0.0.4</code> 的話，回步驟 2 檢查兩個 FQDN。</p>
+<p>認證通過之後，再確認入口改址沒有弄壞既有功能。回歸檢查涵蓋五項，結果如下：</p>
+<ul>
+<li><strong>容器</strong>：總數 91，不健康的沒有。</li>
+<li><strong>endpoint 協定</strong>：檢查還有沒有非 HTTPS 的 endpoint，只剩 Prometheus 的後端位址，下面另外說明。</li>
+<li><strong>核心讀取操作</strong>：server、volume、network、image、container 的 list 全部正常。</li>
+<li><strong>網頁介面</strong>：Skyline 的 <code>https://…:9999</code> 回 200；Horizon 的 HTTP 位址回 301，轉到 HTTPS。</li>
+<li><strong>Swift 往返</strong>：上傳再下載，<code>hello-rgw.txt</code> 原樣取回。</li>
+</ul>
+<p>前四項都是讀取，物件儲存是一次檔案往返；建 VM、建 volume 這類寫入動作要用你自己的工作流程再跑一次。</p>
+<p>Prometheus 是例外。endpoint 目錄裡登記的是它的後端位址，沒有經過 HAProxy。照這個位址連的用戶端會直接連到後端、走明文，就算 HAProxy 上另外有它的 HTTPS 入口也一樣。要讓它加密，用戶端得改連 HTTPS 入口，或者另外處理這筆 endpoint。</p>
+<p>還有一類用戶端不在上面的檢查裡：<a href="../sprint3-day8-e2e-workload-cluster/">Day 8</a> 建的 Magnum workload cluster。有三個元件會自己呼叫 OpenStack API：workload cluster 裡的 CCM 與負責掛 volume 的 Cinder CSI，以及管理叢集裡的 CAPO（CCM 與 CAPO 在 Day 8 介紹過）。它們的設定存在叢集裡，不會隨 Kolla 重新部署而更新。還在用那個 cluster 的話，要盤點這三個元件的設定，以及 Magnum 代 cluster 呼叫 OpenStack 時用的 trustee 認證，改成新的 HTTPS 位址並讓它們信任 <code>KollaTestCA</code>，改完再測一次建 LB 與 PVC。這一章沒有重測這部分，遷移做法要依各元件的文件規劃；Day 22 的 Octavia provider 變更也影響同一批 cluster。</p>
 <h2 id="_2">疑難排解<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <h3 id="mine-6">CLI 無法驗證憑證簽發者<a class="headerlink" href="#mine-6" title="Permanent link">&para;</a></h3>
-<p><code>unable to get local issuer certificate</code> 表示用戶端缺少信任鏈。依步驟 3 設定 openrc 的 CA 路徑、重產並載入 openrc；若換電腦執行，確認該檔案也存在。不以關閉驗證當成完成。</p>
+<p>openrc 已經指向 HTTPS，執行 <code>openstack</code> 指令卻得到：</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>SSLError: certificate verify failed: unable to get local issuer certificate
+</span></code></pre></div>
+<p><code>unable to get local issuer certificate</code> 是說 CLI 找不到簽發這張憑證的 CA。<code>KollaTestCA</code> 不在系統內建的信任清單裡，openrc 只有 <code>OS_AUTH_URL</code> 而沒有 <code>OS_CACERT</code> 時就會這樣。照步驟 3 設定 <code>kolla_admin_openrc_cacert</code>，重跑 <code>post-deploy</code> 後重新 <code>source</code> openrc。在別台電腦執行時，確認 <code>OS_CACERT</code> 指的檔案在那台電腦上也存在。關掉憑證驗證雖然能讓指令通過，但等於不檢查連到的是誰，TLS 就只剩加密。</p>
+<h3 id="nova-oslo-limit">Keystone 正常，Nova 建 VM 卻回 500<a class="headerlink" href="#nova-oslo-limit" title="Permanent link">&para;</a></h3>
+<p>CLI 認證與 <code>endpoint list</code> 都正常，建 VM 時 Nova 卻回 500，nova-api 的 log 提到舊的主機位址：</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>HttpException: 500 ... Unexpected API Error
+</span><span id="__span-24-2"><a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>nova-api log: The identity service for 10.0.0.4:None exists but does not
+</span><span id="__span-24-3"><a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a>              have any supported versions.
+</span></code></pre></div>
+<p>log 裡的 <code>10.0.0.4</code> 是線索：Nova 還在用舊位址找 Keystone。這來自 Day 27 手寫的 <code>[oslo_limit]</code>，Kolla 部署時不會更新它。照步驟 4 把 nova-api 與 nova-conductor 兩個覆寫檔改成 <code>https://10.0.0.250:5000/v3</code> 並加上 <code>cafile</code>；覆寫檔要經過 Kolla 部署才會寫進容器的設定，所以順序和步驟 4 一樣，先改檔再部署。其他手寫的覆寫檔若寫死了舊位址，也會在用到時以類似方式失敗，改入口前可以先在 <code>/etc/kolla/config</code> 底下搜尋 <code>10.0.0.4</code>。</p>
 <h2 id="_3">想一想<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
 <ul>
-<li>CLI 的 token 查詢成功，Nova 建 VM 卻回舊 Keystone 位址的錯誤。你會查哪一段設定？</li>
-<li>用戶端到 VIP 是 HTTPS，HAProxy 到 API 是 HTTP。哪一段受到本章保護？要保護後一段，還要研究哪個設定？</li>
-<li>把 openrc 複製到新電腦後出現憑證錯誤，為什麼只確認伺服器已經部署憑證還不夠？</li>
+<li>CLI 的 token 查詢成功，Nova 建 VM 卻回 500，log 裡出現 <code>10.0.0.4</code>。你會先打開哪個檔案？為什麼 Kolla 重新部署沒有修好它？</li>
+<li>用戶端到 VIP 是 HTTPS，HAProxy 到 API 是 HTTP。如果有人能在實驗主機上側錄網卡，他看得到哪一段的內容？要保護後一段，要研究哪個設定？</li>
+<li>同事拿到你給的 openrc，在他的電腦上得到 <code>unable to get local issuer certificate</code>。伺服器上的憑證明明沒問題，他還缺什麼？你可以給他哪個檔案，不能給哪個檔案？</li>
 </ul>
 <h2 id="_4">小結<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
-<p>這次變更把 API 入口移到 VIP 上的 HAProxy，為用戶端到入口的連線啟用 TLS。要讓既有服務繼續使用，必須一起核對後端監聽位址、手動覆寫與各用戶端的 CA 信任。完成核心讀取與 Swift 往返後，仍需另外驗證 Magnum／CAPI 等整合，以及尚未啟用的後端加密。</p>
+<p>在 Kolla 裡打開 TLS 只要兩個開關，但它們假設前面有 HAProxy 在 VIP 上終結 TLS。單機環境沒有這一層，所以這章先替主機加上獨立的 VIP、讓 RGW 退回主機 IP、告訴 HAProxy 後端在哪，才打開 HAProxy 與 TLS。之後要處理的是信任：<code>KollaTestCA</code> 簽的憑證，只有拿到這個 CA 的用戶端驗證得過。Kolla 會處理服務容器與 openrc 的設定，手寫的覆寫檔、外部 CLI 的電腦、早期建的 cluster 則要自己改。HTTPS 上線後有用戶端連不上時，先看它連的是哪個位址，再看它有沒有這個 CA。</p>
 <h2 id="_5">延伸閱讀<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
-<p>想再深入，可以從這幾份開始：</p>
 <ul>
-<li><a href="https://docs.openstack.org/kolla-ansible/2025.1/admin/tls.html">Kolla-Ansible 2025.1 TLS 指南</a>：VIP 與 backend TLS、CA 信任與測試憑證的設定。</li>
-<li><a href="https://docs.openstack.org/kolla-ansible/2025.1/reference/storage/external-ceph-guide.html">Kolla-Ansible 2025.1 外部 Ceph</a>：RGW 後端與 HAProxy 整合。</li>
-<li><a href="https://docs.openstack.org/security-guide/secure-communication.html">OpenStack 安全通訊指南</a>：規劃不同通訊區段的保護方式。</li>
+<li><a href="https://docs.openstack.org/kolla-ansible/2025.1/admin/tls.html">Kolla-Ansible 2025.1 TLS 指南</a>：VIP 與 backend TLS、CA 信任、測試憑證與改用自己的憑證。</li>
+<li><a href="https://docs.openstack.org/kolla-ansible/2025.1/reference/storage/external-ceph-guide.html">Kolla-Ansible 2025.1 外部 Ceph 指南</a>：RGW 的 Keystone endpoint 與 HAProxy 負載平衡設定。</li>
+<li><a href="https://docs.openstack.org/security-guide/secure-communication.html">OpenStack 安全指南：Secure communication</a>：TLS 終結的位置與不同通訊區段的保護方式。</li>
 </ul>
 <h2 id="_6">下一步<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
-<p><a href="../sprint5-day33-keycloak-federation/">Day 33</a> 使用 HTTPS 入口與 CA 信任，把外部 IdP 接到 Keystone，分開驗證身分與專案授權。</p>
+<p>Keystone 現在有了 HTTPS 入口，用戶端也知道怎麼信任 <code>KollaTestCA</code>。<a href="../sprint5-day33-keycloak-federation/">Day 33</a> 把公司的帳號系統 Keycloak 接到 Keystone，讓員工不必在 Keystone 另建一組密碼。Keycloak 也要走 HTTPS，它的憑證同樣用今天這個 CA 來簽。</p>
 
 
 

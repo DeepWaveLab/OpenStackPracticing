@@ -4486,7 +4486,7 @@
 </span></code></pre></div>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>{&quot;results&quot;: [[&quot;2026-07-01T00:00:00+00:00&quot;, &quot;2026-08-01T00:00:00+00:00&quot;, 0.0, 0.0]]}
 </span></code></pre></div>
-<p>依 <a href="https://raw.githubusercontent.com/openstack/kolla-ansible/stable/2025.1/ansible/roles/cloudkitty/templates/cloudkitty.conf.j2">Kolla-Ansible 2025.1 CloudKitty 模板</a>，在 <code>/etc/kolla/globals.yml</code> 新增或更新以下設定以啟用 DEBUG，避免重複鍵值（依官方文件補上，本課沒有實跑）：</p>
+<p>依 <a href="https://raw.githubusercontent.com/openstack/kolla-ansible/unmaintained/2025.1/ansible/roles/cloudkitty/templates/cloudkitty.conf.j2">Kolla-Ansible 2025.1 CloudKitty 模板</a>，在 <code>/etc/kolla/globals.yml</code> 新增或更新以下設定以啟用 DEBUG，避免重複鍵值（依官方文件補上，本課沒有實跑）：</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="nt">cloudkitty_logging_debug</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;yes&quot;</span>
 </span></code></pre></div>
 <p>沿用本章虛擬環境與 inventory 重新部署，再依上述模板的日誌路徑（<code>log_dir = /var/log/kolla/cloudkitty</code>；<code>cloudkitty_processor</code> 容器有掛載這個目錄），查找 fetcher 訊息並持續追蹤日誌（依官方文件補上，本課沒有實跑）：</p>

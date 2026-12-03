@@ -1270,7 +1270,18 @@
   <a href="#_1" class="md-nav__link">
     <span class="md-ellipsis">
       
-        先分清楚要查哪一層
+        這一章的路線
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        開始之前
       
     </span>
   </a>
@@ -1333,7 +1344,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_2" class="md-nav__link">
+  <a href="#_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         想一想
@@ -1344,7 +1355,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_3" class="md-nav__link">
+  <a href="#_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         小結
@@ -1355,7 +1366,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_4" class="md-nav__link">
+  <a href="#_5" class="md-nav__link">
     <span class="md-ellipsis">
       
         延伸閱讀
@@ -1366,7 +1377,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_5" class="md-nav__link">
+  <a href="#_6" class="md-nav__link">
     <span class="md-ellipsis">
       
         下一步
@@ -3951,7 +3962,18 @@
   <a href="#_1" class="md-nav__link">
     <span class="md-ellipsis">
       
-        先分清楚要查哪一層
+        這一章的路線
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        開始之前
       
     </span>
   </a>
@@ -4014,7 +4036,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_2" class="md-nav__link">
+  <a href="#_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         想一想
@@ -4025,7 +4047,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_3" class="md-nav__link">
+  <a href="#_4" class="md-nav__link">
     <span class="md-ellipsis">
       
         小結
@@ -4036,7 +4058,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_4" class="md-nav__link">
+  <a href="#_5" class="md-nav__link">
     <span class="md-ellipsis">
       
         延伸閱讀
@@ -4047,7 +4069,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_5" class="md-nav__link">
+  <a href="#_6" class="md-nav__link">
     <span class="md-ellipsis">
       
         下一步
@@ -4075,23 +4097,34 @@
 
 
 <h1 id="day-20-ovn-vm">Day 20：從 OVN 規則追查 VM 的封包<a class="headerlink" href="#day-20-ovn-vm" title="Permanent link">&para;</a></h1>
-<p>VM 已經是 ACTIVE，安全群組也放行了，連線卻仍然失敗。Day 19 的 server UUID 能追到運算服務，接下來要沿著網路規則查：封包進了哪個 switch、選了哪條路由、來源 IP 又在哪裡被改寫？本章用 Day 18 的 Trove guest 作例子，讀完能判斷 OVN 的邏輯規則是否符合預期，以及還有哪些實際連線條件必須另外檢查。</p>
-<h2 id="_1">先分清楚要查哪一層<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
-<p>Neutron 接收我們建立 network、router、安全群組的要求；OVN 把這些設定轉為主機實際使用的網路規則。OVN 的 <strong>logical switch</strong> 是邏輯交換器，對應 Neutron network；<strong>logical router</strong> 是邏輯路由器，連接不同網段。</p>
-<p>設定先進入 NB（Northbound）資料庫。<code>ovn-northd</code> 讀取 NB，產生 SB（Southbound）資料庫中的 <strong>logical flow</strong>，也就是封包逐級比對的條件與動作。各主機的 <code>ovn-controller</code> 再把它們轉成 Open vSwitch 使用的 OpenFlow 規則，也就是主機交換器執行的比對條件與動作規則。下圖把兩次轉換與查看工具分開：</p>
+<p><a href="../sprint4-day18-trove-dbaas/">Day 18</a> 的 Trove guest 只接在 <code>day17-net</code> 上，沒有另外建管理網路，guest-agent 卻連得到主機上的 RabbitMQ。Day 18 的解釋是「租戶網路的 VM 經過 router 的 SNAT 到達主機」。換個情況：哪天 Trove 實例一直停在 <code>BUILD</code>，底下的 guest VM 明明是 ACTIVE，安全群組也放行了，guest-agent 就是連不回來。這時 <code>openstack</code> CLI 能給你的，只有 network、router、安全群組這些資源的設定；封包實際比對了哪條規則、在哪一步被丟掉或改寫，CLI 看不到。</p>
+<p>這一層由 <strong>OVN</strong>（Open Virtual Network）負責。Neutron 收下你建立的 network、router 與安全群組之後，要有人把它們轉成每台主機上交換器真正執行的規則；這套 Kolla 部署把這件事交給 OVN。少了這一層，Neutron 裡的設定只是一筆筆資料，不會影響任何封包。</p>
+<p><a href="../sprint4-day19-api-request-lifecycle/">Day 19</a> 用 server UUID 追完運算那一側，這一章換到網路那一側：沿用 Day 18 的 Trove guest，從 OVN 的資料庫讀出它所在的網路、router 與 NAT 規則，再用 <code>ovn-trace</code> 模擬它往外送的封包，看來源 IP 在哪一步被改寫。讀完之後，VM 連不出去時，你能判斷問題是在 OVN 的邏輯規則裡被丟掉，還是規則放行了、要往主機與外部網路查。</p>
+<h2 id="_1">這一章的路線<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
+<p>先把 Neutron 的資源和 OVN 的物件對起來。Day 17 用 <code>openstack network create</code> 建的 <code>day17-net</code>，在 OVN 裡是一台 <strong>logical switch</strong>（邏輯交換器）；<code>openstack router create</code> 建的 <code>day17-r</code>，是一台 <strong>logical router</strong>（邏輯路由器），負責在不同網段之間轉送。兩者都不是實體設備，而是寫在資料庫裡的描述。</p>
+<p>這些描述存在 OVN 的 <strong>NB（Northbound）資料庫</strong>，內容是「你想要的網路長什麼樣子」。<code>ovn-northd</code> 讀 NB，把它編譯成 <strong>SB（Southbound）資料庫</strong>裡的 <strong>logical flow</strong>：封包要逐級比對的條件，以及比對到之後的動作。</p>
+<p>下圖由上往下是設定被轉換的順序，右側是查看每一層用的工具：</p>
 <p><img alt="Neutron 設定經 NB、northd、SB，再由各主機的 ovn-controller 轉成 OpenFlow" src="../../assets/diagrams/os-s4d20-ovn-layers.svg" /></p>
-<p>所以 <code>ovn-nbctl</code> 適合看拓樸與 NAT，<code>ovn-sbctl</code> 適合看 logical flow。<code>ovn-trace</code> 是另一支讀取 SB 的程式，不是 <code>ovn-sbctl</code> 的子命令。</p>
-<p><code>ovn-trace</code> 會根據 SB 的規則模擬封包，列出沿途比對到的條件與執行的動作，不會真的送出封包。這能協助我們追查封包在哪一級被允許、丟棄或改寫來源 IP。沒有這個工具，就得自行串接各級規則的條件與動作，推導同一個封包會走到哪裡。</p>
-<p>以下在執行 Kolla 容器的主機操作。沿用 Day 17–18 的 <code>day17-net</code>、<code>day17-r</code> 與 Trove guest；若已刪除這些資源，就改選目前仍存在的網路與 VM。先定義兩個查詢工具：</p>
+<p>照著圖由上往下看，這一章會走過三層：</p>
+<ul>
+<li><strong>NB</strong>：步驟 1、2 用 <code>ovn-nbctl</code> 看拓樸與 NAT。</li>
+<li><strong>SB</strong>（圖中橘框）：步驟 3 用 <code>ovn-sbctl lflow-list</code> 看 logical flow，步驟 4 用 <code>ovn-trace</code> 模擬封包。<code>ovn-trace</code> 是另一支讀取 SB 的程式，不是 <code>ovn-sbctl</code> 的子命令。</li>
+<li><strong>主機</strong>：每台主機上的 <code>ovn-controller</code> 把 logical flow 翻成 Open vSwitch 執行的 OpenFlow 規則。步驟 5 用 <code>ovs-ofctl</code> 確認主機上已經有這些規則。</li>
+</ul>
+<h2 id="_2">開始之前<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
+<p>以下指令都在執行 Kolla 容器的那台主機上操作。需要 Day 17 建的 <code>day17-net</code>、<code>day17-r</code>，以及 Day 18 的 Trove guest；已經刪掉的話，換成目前還在的一個網路、它的 router，以及接在上面的一台 VM。</p>
+<p>OVN 的查詢工具都在 Kolla 既有的容器裡，不用另外安裝。先把兩個常用的前綴存成變數：</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nv">NB</span><span class="o">=</span><span class="s2">&quot;sudo docker exec ovn_nb_db ovn-nbctl&quot;</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nv">SB</span><span class="o">=</span><span class="s2">&quot;sudo docker exec ovn_sb_db ovn-sbctl&quot;</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="c1"># ovn-trace 也在 ovn_sb_db 容器;ovs-ofctl 在 openvswitch_vswitchd</span>
 </span></code></pre></div>
+<p>步驟 1 還會用到 <code>openstack</code> CLI 查 router 與 port。Day 17、18 用 admin 身分建立這些資源，Trove 的 guest VM 又建在 Trove 自己的 service project 裡，所以這一章的 <code>openstack</code> 指令也用 admin 身分執行，在同一個 shell 先照 Day 17 的做法 <code>source /etc/kolla/admin-openrc.sh</code>。</p>
+<p>這一章的變數都在同一個 shell 裡取值、使用；換了終端機，要從上面的 <code>NB</code>、<code>SB</code> 和步驟 1 的取值重新做起。</p>
 <h2 id="1-vmswitch-router">步驟 1：對上 VM、switch 與 router<a class="headerlink" href="#1-vmswitch-router" title="Permanent link">&para;</a></h2>
-<p>先列出 NB 裡的邏輯拓樸。每個 VM port 會帶有 MAC 與 IP，router port 則標示它連到哪個網段：</p>
+<p>第一步是確認 Trove guest 接在哪台 logical switch、那台 switch 又經過哪個 port 接到 router。<code>ovn-nbctl show</code> 會列出 NB 裡全部的 switch 與 router，每個 VM 的 port 帶著 MAC 與 IP，router 的 port 標著它所在的網段：</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">$NB</span><span class="w"> </span>show
 </span></code></pre></div>
-<p>下列為本課實測節錄，省略號與箭頭是說明標記，並非可直接複製的識別碼：</p>
+<p>下面是 <code>day17-net</code> 與 <code>day17-r</code> 的部分。<code>…</code> 表示名稱被截短，<code>←</code> 後面是說明文字，兩者都不是輸出的一部分：</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>switch (aka day17-net)
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    port trove-a802f2…  addresses: [&quot;fa:16:3e:f1:17:de 10.17.0.159&quot;]
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    port (type: router) router-port: lrp-25feab…       ← 接到 router 的埠
@@ -4101,69 +4134,113 @@
 </span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    port lrp-25feab…  networks: [&quot;10.17.0.1/24&quot;]        ← 內網那一側
 </span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>    port lrp-43d94f…  networks: [&quot;172.24.4.125/24&quot;]     ← 外網那一側
 </span></code></pre></div>
-<p><code>day17-net</code> 裡的 Trove port 使用 <code>10.17.0.159</code>；同一個 switch 的 router port 接到 <code>day17-r</code>。router 另一側是外部網路。對照圖中的兩個 router port，稍後的 trace 就能看出封包從哪裡進、往哪裡出：</p>
-<p><img alt="Trove guest 經 day17-net 與 day17-r 到外部網路；主機 MASQUERADE 位於 OVN 之外" src="../../assets/diagrams/os-s4d20-topology.svg" /></p>
-<p>圖中的 IP 是既有輸出的例子。執行自己的查詢時，要取完整的 router 名稱與 port 名稱，不能使用含 <code>…</code> 的節錄值。</p>
-<h2 id="2-ip">步驟 2：查來源 IP 在哪裡改寫<a class="headerlink" href="#2-ip" title="Permanent link">&para;</a></h2>
-<p><strong>SNAT</strong> 會改寫封包的來源 IP。將下列 <code>&lt;router-uuid&gt;</code> 換成上一個完整輸出中 <code>neutron-</code> 後面的 router UUID：</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nv">$NB</span><span class="w"> </span>lr-nat-list<span class="w"> </span>neutron-&lt;router-uuid&gt;
-</span></code></pre></div>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>TYPE   EXTERNAL_IP     LOGICAL_IP
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>snat   172.24.4.125    10.17.0.0/24
-</span></code></pre></div>
-<p>這條規則讓 <code>10.17.0.0/24</code> 的出站流量使用 router 外部位址 <code>172.24.4.125</code>。Day 18 guest 連到主機 RabbitMQ 時，這是路徑中的一段；它仍需要正確路由與防火牆放行。Floating IP 則通常對應 <code>dnat_and_snat</code>，同時處理目的與來源位址的轉換。</p>
-<h2 id="3-logical-flow">步驟 3：讀安全群組相關的 logical flow<a class="headerlink" href="#3-logical-flow" title="Permanent link">&para;</a></h2>
-<p>封包會依序通過多個 <strong>table</strong>，每個 table 比對條件後執行動作；這一整串處理順序稱為 pipeline。ACL（存取控制規則）在其中決定流量是否放行。下列條件中的 <code>ct</code> 是 conntrack，也就是連線追蹤；<code>ct.new</code>、<code>ct.est</code> 分別描述新連線與已建立的連線，<code>!ct.trk</code> 表示尚未經過連線追蹤。先看與 ACL 有關的幾行：</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nv">$SB</span><span class="w"> </span>lflow-list<span class="w"> </span>day17-net<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>ls_in_acl<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-4
-</span></code></pre></div>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>table=7 (ls_in_acl_hint), priority=7, match=(ct.new &amp;&amp; !ct.est), action=(...)
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>table=7 (ls_in_acl_hint), priority=5, match=(!ct.trk), action=(...)
-</span></code></pre></div>
-<p>這兩行來自 <code>ls_in_acl_hint</code>，是在替後續 ACL 判斷整理連線狀態，還不能直接讀成某一條 Neutron 安全群組規則。追查特定允許或拒絕條件時，需要繼續看後續 ACL table 與封包走到的動作。</p>
-<h2 id="4">步驟 4：模擬封包經過的規則<a class="headerlink" href="#4" title="Permanent link">&para;</a></h2>
-<p><code>ovn-trace</code> 根據 SB 裡的規則模擬封包，不會真的送封包。下面是本課實際執行的指令。<code>$SB</code> 是前面定義的 <code>sudo docker exec ovn_sb_db ovn-sbctl</code>，但 <code>ovn-trace</code> 是獨立的程式、不是 <code>ovn-sbctl</code> 的子命令，照打可能會失敗；改成 <code>sudo docker exec ovn_sb_db ovn-trace day17-net '...'</code> 比較正確（修正後的寫法本課沒有實跑）。先從完整拓樸輸出取得 VM 的 logical port、MAC、IP，以及 router 內側 port 的 MAC，再替換相應欄位：</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nv">$SB</span><span class="w"> </span>ovn-trace<span class="w"> </span>day17-net<span class="w"> </span><span class="s1">&#39;</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="s1">  inport==&quot;&lt;vm-logical-port&gt;&quot; &amp;&amp;</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="s1">  eth.src==fa:16:3e:f1:17:de &amp;&amp; eth.dst==fa:16:3e:27:b2:65 &amp;&amp;</span>
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="s1">  ip4.src==10.17.0.159 &amp;&amp; ip4.dst==8.8.8.8 &amp;&amp; ip.ttl==64</span>
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="s1">&#39;</span>
-</span></code></pre></div>
-<p><code>inport</code> 是 VM 的 logical port；<code>eth.src</code> 是 VM MAC，<code>eth.dst</code> 是同網段 router 的 MAC；IP 目的位址則是要測試的遠端位址。<code>&lt;vm-logical-port&gt;</code> 必須換成完整名稱。其他 IP 與 MAC 也應以自己的拓樸為準。</p>
-<p>本課 trace 結果的節錄如下。它顯示預期的 SNAT 路徑；其中 table 編號、優先權與省略內容不是跨版本固定值：</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>ingress(dp=&quot;day17-r&quot;, inport=&quot;lrp-25feab&quot;)
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>  ...
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>3. lr_out_snat: ip4.src == 10.17.0.0/24 ... priority 153
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>     ct_snat(172.24.4.125);
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>6. lr_out_delivery: outport == &quot;lrp-43d94f&quot;
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>     output;                          ← 從外網埠送出
-</span></code></pre></div>
-<p><code>ct_snat(172.24.4.125)</code> 表示來源 IP 改為 <code>172.24.4.125</code>，<code>output</code> 是從選定的 logical port 送出。下圖把節錄中的動作放回處理順序：</p>
-<p><img alt="封包經 switch ACL 與 router 路由，再於 lr_out_snat 改寫來源 IP" src="../../assets/diagrams/os-s4d20-trace-path.svg" /></p>
-<p>如果某個分支出現 <code>drop;</code>，先查該 table 的比對條件，以及模擬封包的 MAC、port、連線狀態是否正確。若模擬走到 <code>output;</code>，只能說這組輸入在邏輯規則中走得通；實際主機是否已套用規則、實體鏈路、MTU，以及圖中的主機 MASQUERADE，仍要另外確認。</p>
-<h2 id="5-openflow">步驟 5：確認主機已有 OpenFlow 規則<a class="headerlink" href="#5-openflow" title="Permanent link">&para;</a></h2>
-<p><strong>br-int</strong> 是主機上的整合橋接器，連接 VM 的虛擬介面。<code>ovn-controller</code> 將 SB 的 logical flow 轉成 br-int 上的 OpenFlow；以下只計算輸出的行數，並不能逐條證明某個 VM 的規則正確：</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>sudo<span class="w"> </span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>openvswitch_vswitchd<span class="w"> </span>ovs-ofctl<span class="w"> </span>dump-flows<span class="w"> </span>br-int<span class="w"> </span><span class="p">|</span><span class="w"> </span>wc<span class="w"> </span>-l
-</span></code></pre></div>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>2021
-</span></code></pre></div>
-<p>這份輸出證明當時 br-int 有流表內容。要追特定封包，仍應回到它的 port、位址與 match 條件，不能用總行數作為通訊成功的判準。</p>
-<h2 id="_2">想一想<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
+<p><code>aka</code> 後面是 Neutron 裡的名稱，所以 <code>day17-net</code> 這台 switch 就是 Day 17 建的網路。從輸出可以讀到三件事：</p>
 <ol>
-<li><code>ovn-trace</code> 顯示 <code>output;</code>，但 VM 仍連不到外部服務，為什麼不能直接排除主機上的網路問題？</li>
-<li>NB 的 router 已有 SNAT 規則，卻在主機上找不到對應的處理行為，接下來應留意哪兩個轉換步驟？</li>
-<li><code>ls_in_acl_hint</code> 出現 <code>ct.est</code>，足以證明你新加的 TCP 443 安全群組規則已生效嗎？</li>
+<li>Trove guest 的 port 在 <code>day17-net</code> 上，MAC 是 <code>fa:16:3e:f1:17:de</code>，IP 是 <code>10.17.0.159</code>。</li>
+<li>同一台 switch 上有一個 <code>type: router</code> 的 port，接到 router 的 <code>lrp-25feab…</code>。</li>
+<li><code>day17-r</code> 有兩個 port：<code>lrp-25feab…</code> 在內網 <code>10.17.0.1/24</code>，<code>lrp-43d94f…</code> 在外網 <code>172.24.4.125/24</code>。</li>
 </ol>
-<h2 id="_3">小結<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
-<p>追查網路時，先用 NB 對上 port、switch、router 與 NAT，再用 SB 的 logical flow 和 <code>ovn-trace</code> 看特定封包的處理路徑。邏輯模擬縮小了要查的範圍；實際通訊還包含主機流表、介面與外部網路。本章將兩者分開，讓「規則允許」與「真的連得到」各有對應的證據。</p>
-<h2 id="_4">延伸閱讀<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
+<p>下圖把這段輸出畫成拓樸，虛線框內是 OVN 管的範圍：</p>
+<p><img alt="Trove guest 經 day17-net 與 day17-r 到外部網路；主機 MASQUERADE 位於 OVN 之外" src="../../assets/diagrams/os-s4d20-topology.svg" /></p>
+<p>照著圖由左往右看，封包從 Trove VM 進 <code>day17-net</code>，經 <code>lrp-25feab</code> 進 router，再從 <code>lrp-43d94f</code> 送到 <code>ext-net</code>。router 下方的橘框是步驟 2 要找的 SNAT 規則。最下方灰框是主機上的 MASQUERADE：<a href="../sprint3-day2-openstack-resource-flow/">Sprint 3 Day 2</a> 在主機加的 iptables 規則，封包從 eth0 出去前再把來源位址換成主機的 IP。它在 OVN 外面，後面的 <code>ovn-trace</code> 看不到這一段。</p>
+<p>步驟 2、4 要用到幾個完整的識別碼，上面截短的值不能直接拿來用。Neutron 在 OVN 裡建立物件時，名稱有固定的規則（見 <a href="https://opendev.org/openstack/neutron/src/branch/unmaintained/2025.1/neutron/common/ovn/utils.py">Neutron 的 OVN 名稱函式</a> 與 <a href="https://docs.openstack.org/neutron/2025.1/contributor/testing/ml2_ovn_devstack.html">DevStack 測試說明</a>）：</p>
+<ul>
+<li><strong>router</strong>：logical router 的名稱是 <code>neutron-</code> 加上 Neutron 的 router ID。</li>
+<li><strong>VM 的 logical port</strong>：logical switch port 的名稱就是 Neutron port ID。<code>ovn-nbctl show</code> 每個 port 先印這個名稱，再接 <code>(aka &lt;Neutron port 名稱&gt;)</code>（<a href="https://github.com/ovn-org/ovn/blob/main/utilities/ovn-nbctl.c">ovn-nbctl 原始碼的 <code>print_ls</code> 與 <code>print_alias</code></a>），所以完整輸出長得像 <code>port &lt;port ID&gt; (aka trove-…)</code>。上面的節錄省略了 port ID，只留下 aka 的名稱；<code>trove-a802f2…</code> 是 <a href="https://opendev.org/openstack/trove/src/branch/master/trove/taskmanager/models.py">Trove 建 port 時</a>取的名字，固定是 <code>trove-</code> 加上資料庫實例 ID。<code>ovn-trace</code> 要的是 port ID。</li>
+<li><strong>router 內側 port 的 MAC</strong>：Neutron 建 logical router port 時，直接沿用那個 Neutron port 的 <code>mac_address</code>（<a href="https://opendev.org/openstack/neutron/src/branch/unmaintained/2025.1/neutron/plugins/ml2/drivers/ovn/mech_driver/ovsdb/ovn_client.py">Neutron OVN 用戶端的 <code>_create_lrouter_port</code></a>），所以用 <code>openstack port show</code> 查得到。</li>
+</ul>
+<p>下面一次取好這些值。先把 <code>$NB show</code> 裡 Trove port 的 IP 填進 <code>VM_IP</code>：</p>
+<div class="admonition note">
+<p class="admonition-title">依官方文件整理，未實跑</p>
+<p>來源：<a href="https://docs.openstack.org/python-openstackclient/latest/cli/command-objects/network/v2/index.html">OpenStackClient network 指令</a>（<code>router show</code>、<code>port list</code> 的 <code>--network</code>、<code>--router</code>、<code>--fixed-ip</code>，以及 <code>port show</code>）</p>
+</div>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nv">VM_IP</span><span class="o">=</span><span class="m">10</span>.17.0.159
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nv">ROUTER_ID</span><span class="o">=</span><span class="k">$(</span>openstack<span class="w"> </span>router<span class="w"> </span>show<span class="w"> </span>day17-r<span class="w"> </span>-f<span class="w"> </span>value<span class="w"> </span>-c<span class="w"> </span>id<span class="k">)</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="nv">VM_PORT</span><span class="o">=</span><span class="k">$(</span>openstack<span class="w"> </span>port<span class="w"> </span>list<span class="w"> </span>--network<span class="w"> </span>day17-net<span class="w"> </span>--fixed-ip<span class="w"> </span>ip-address<span class="o">=</span><span class="nv">$VM_IP</span><span class="w"> </span>-c<span class="w"> </span>id<span class="w"> </span>-f<span class="w"> </span>value<span class="k">)</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="nv">VM_MAC</span><span class="o">=</span><span class="k">$(</span>openstack<span class="w"> </span>port<span class="w"> </span>show<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$VM_PORT</span><span class="s2">&quot;</span><span class="w"> </span>-f<span class="w"> </span>value<span class="w"> </span>-c<span class="w"> </span>mac_address<span class="k">)</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="nv">RTR_PORT</span><span class="o">=</span><span class="k">$(</span>openstack<span class="w"> </span>port<span class="w"> </span>list<span class="w"> </span>--router<span class="w"> </span>day17-r<span class="w"> </span>--network<span class="w"> </span>day17-net<span class="w"> </span>-c<span class="w"> </span>id<span class="w"> </span>-f<span class="w"> </span>value<span class="k">)</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="nv">RTR_MAC</span><span class="o">=</span><span class="k">$(</span>openstack<span class="w"> </span>port<span class="w"> </span>show<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$RTR_PORT</span><span class="s2">&quot;</span><span class="w"> </span>-f<span class="w"> </span>value<span class="w"> </span>-c<span class="w"> </span>mac_address<span class="k">)</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">&quot;</span><span class="nv">$ROUTER_ID</span><span class="s2"> </span><span class="nv">$VM_PORT</span><span class="s2"> </span><span class="nv">$VM_MAC</span><span class="s2"> </span><span class="nv">$RTR_MAC</span><span class="s2">&quot;</span>
+</span></code></pre></div>
+<p><code>echo</code> 印出的四個值都不能是空的。<code>VM_MAC</code> 應該和 <code>$NB show</code> 裡 Trove port 的 MAC 相同，這是確認找對 port 最快的方法。</p>
+<h2 id="2-ip">步驟 2：查來源 IP 在哪裡改寫<a class="headerlink" href="#2-ip" title="Permanent link">&para;</a></h2>
+<p>Trove guest 的位址 <code>10.17.0.159</code> 是私有位址，封包要出 <code>day17-net</code>，來源 IP 得先換成外網認得的位址。這個動作叫 <strong>SNAT</strong>（來源位址轉換）。Neutron router 設了外部閘道時可以開關 SNAT（<a href="https://docs.openstack.org/python-openstackclient/latest/cli/command-objects/network/v2/index.html">OpenStackClient</a> 的 <code>--enable-snat</code>、<code>--disable-snat</code>）；開著的話，Neutron 會在 logical router 上加一條 <code>snat</code> 型別的 NAT 規則（<a href="https://opendev.org/openstack/neutron/src/branch/unmaintained/2025.1/neutron/plugins/ml2/drivers/ovn/mech_driver/ovsdb/ovn_client.py">Neutron OVN 用戶端</a>），用 <code>lr-nat-list</code> 查。</p>
+<p>指令裡的 <code>&lt;router-uuid&gt;</code> 填步驟 1 取到的 <code>$ROUTER_ID</code>，也就是打 <code>$NB lr-nat-list neutron-$ROUTER_ID</code>：</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nv">$NB</span><span class="w"> </span>lr-nat-list<span class="w"> </span>neutron-&lt;router-uuid&gt;
+</span></code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>TYPE   EXTERNAL_IP     LOGICAL_IP
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>snat   172.24.4.125    10.17.0.0/24
+</span></code></pre></div>
+<p><code>LOGICAL_IP</code> 欄是被改寫的來源網段，<code>EXTERNAL_IP</code> 欄是改寫後的位址。這條規則讓 <code>10.17.0.0/24</code> 出站的封包改用 router 的外網位址 <code>172.24.4.125</code>，也就是步驟 1 看到 <code>lrp-43d94f</code> 上的那個位址。</p>
+<p>Day 18 的 guest 連得到主機上的 RabbitMQ，靠的就是這條規則；不過它只負責改寫來源位址，路由與防火牆仍然要放行，連線才會通。掛了 floating IP 的 VM，規則的 <code>TYPE</code> 通常是 <code>dnat_and_snat</code>，進出兩個方向的位址都會轉換。</p>
+<h2 id="3-logical-flow">步驟 3：讀安全群組相關的 logical flow<a class="headerlink" href="#3-logical-flow" title="Permanent link">&para;</a></h2>
+<p>NAT 規則存在 NB；封包實際要比對的條件，在 SB 的 logical flow 裡。封包進到 logical switch 之後，會依序通過多個 <strong>table</strong>，每個 table 比對條件、執行動作，這一整串處理順序叫 <strong>pipeline</strong>。安全群組在 pipeline 裡變成 <strong>ACL</strong>（存取控制規則），決定流量放不放行。</p>
+<p>先看 <code>day17-net</code> 與 ACL 有關的行。下面節錄其中兩行：</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nv">$SB</span><span class="w"> </span>lflow-list<span class="w"> </span>day17-net<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>ls_in_acl<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-4
+</span></code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>table=7 (ls_in_acl_hint), priority=7, match=(ct.new &amp;&amp; !ct.est), action=(...)
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>table=7 (ls_in_acl_hint), priority=5, match=(!ct.trk), action=(...)
+</span></code></pre></div>
+<p>每一行依序是 table 編號與名稱、優先權、比對條件、動作。條件裡的 <code>ct</code> 是 <strong>conntrack</strong>（連線追蹤）：<code>ct.new</code> 是新連線，<code>ct.est</code> 是已建立的連線，<code>!ct.trk</code> 是還沒經過連線追蹤的封包。</p>
+<p>為什麼要追蹤連線？Neutron 的安全群組規則是有狀態的：放行了某個方向的連線，回程的封包也會自動放行（<a href="https://docs.openstack.org/neutron/2025.1/admin/intro-os-networking.html">Neutron 網路概念</a>）。在 OVN 裡，Neutron 把安全群組規則寫成動作為 <code>allow-related</code> 的 ACL（<a href="https://docs.openstack.org/neutron/2025.1/admin/ovn/refarch/refarch.html">Neutron OVN 參考架構</a>的範例），<code>allow-related</code> 的意思是放行這個封包以及相關的流量，例如出站連線的回應（<a href="https://www.ovn.org/support/dist-docs/ovn-nb.5.html">ovn-nb 手冊</a>）。要判斷哪些封包屬於同一條連線，就得靠 conntrack。</p>
+<p>這兩行的 table 名稱是 <code>ls_in_acl_hint</code>，作用是先替封包標好連線狀態，讓後面的 ACL table 使用；它們不對應某一條安全群組規則。想看安全群組規則本身，參考架構文件用的是 <code>$NB list ACL</code>：每筆 ACL 的 <code>external_ids</code> 帶著 <code>neutron:security_group_rule_id</code>，可以對回 Neutron 的規則。想知道某個封包實際被哪條規則處理，用下一步的 <code>ovn-trace</code>。</p>
+<h2 id="4">步驟 4：模擬封包經過的規則<a class="headerlink" href="#4" title="Permanent link">&para;</a></h2>
+<p>一條條讀 logical flow 很慢：要自己串起每個 table 的條件與動作，推算同一個封包最後會走到哪裡。<code>ovn-trace</code> 把這件事交給程式做。你描述一個封包（從哪個 port 進來、MAC、IP），它照 SB 裡的規則模擬這個封包，印出沿途比對到的 table 與執行的動作，不會真的送出任何封包。</p>
+<p>模擬的封包要描述到哪些欄位，<a href="https://www.ovn.org/support/dist-docs/ovn-trace.8.html">ovn-trace 手冊</a>有說明：<code>inport</code> 是封包進來的 logical port，<code>eth.src</code>、<code>eth.dst</code> 是來源與目的 MAC；要讓 router 正常處理，還要給 <code>ip4.src</code>、<code>ip4.dst</code> 與 <code>ip.ttl</code>。這裡模擬 Trove guest 往外送到 <code>8.8.8.8</code> 的封包：來源是 VM 的 MAC 與 IP，目的 MAC 是 router 內側 port 的 MAC（也就是 <code>$RTR_MAC</code>，下面的 <code>fa:16:3e:27:b2:65</code>），因為往外的封包第一站是同網段的 router。</p>
+<p>另外要知道一件事：手冊說明，<code>ovn-trace</code> 預設把封包當成已追蹤、已建立的連線（<code>trk,est</code>），所以下面模擬的是一條已建立連線上的封包。要模擬剛發起的新連線，加上 <code>--ct=new</code>。</p>
+<p>照打這條指令前有兩處要換。第一，<code>ovn-trace</code> 是獨立的程式，要在 <code>ovn_sb_db</code> 容器裡直接執行，所以開頭的 <code>$SB</code> 換成 <code>sudo docker exec ovn_sb_db</code>。第二，<code>&lt;vm-logical-port&gt;</code> 和兩個 MAC 換成步驟 1 <code>echo</code> 印出的 <code>$VM_PORT</code>、<code>$VM_MAC</code>、<code>$RTR_MAC</code>，<code>10.17.0.159</code> 換成 <code>$VM_IP</code> 的值；運算式包在單引號裡，shell 變數不會展開，要貼上值本身。</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nv">$SB</span><span class="w"> </span>ovn-trace<span class="w"> </span>day17-net<span class="w"> </span><span class="s1">&#39;</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="s1">  inport==&quot;&lt;vm-logical-port&gt;&quot; &amp;&amp;</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="s1">  eth.src==fa:16:3e:f1:17:de &amp;&amp; eth.dst==fa:16:3e:27:b2:65 &amp;&amp;</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="s1">  ip4.src==10.17.0.159 &amp;&amp; ip4.dst==8.8.8.8 &amp;&amp; ip.ttl==64</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="s1">&#39;</span>
+</span></code></pre></div>
+<p>如果 <code>ovn-trace</code> 回報連不上資料庫，手冊說明可以用 <code>--db</code> 選項或 <code>OVN_SB_DB</code> 環境變數指定 SB 資料庫的位置。</p>
+<p>完整輸出很長，下面節錄封包進入 router 之後的部分；<code>...</code> 是省略的 table，<code>←</code> 後面是說明。table 編號與優先權會隨 OVN 版本不同，讀的時候看 table 名稱與動作：</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>ingress(dp=&quot;day17-r&quot;, inport=&quot;lrp-25feab&quot;)
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>  ...
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>3. lr_out_snat: ip4.src == 10.17.0.0/24 ... priority 153
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>     ct_snat(172.24.4.125);
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>6. lr_out_delivery: outport == &quot;lrp-43d94f&quot;
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>     output;                          ← 從外網埠送出
+</span></code></pre></div>
+<p>照著節錄由上往下看：</p>
+<ol>
+<li>第一行的 <code>dp="day17-r"</code>、<code>inport="lrp-25feab"</code>，表示封包已經通過 <code>day17-net</code>，從內側 port 進了 router。</li>
+<li><code>lr_out_snat</code> 這一級比對到來源網段 <code>10.17.0.0/24</code>，執行 <code>ct_snat(172.24.4.125)</code>，把來源 IP 改成 router 的外網位址。這就是步驟 2 那條 NAT 規則實際生效的地方。</li>
+<li><code>lr_out_delivery</code> 選定 <code>lrp-43d94f</code>，<code>output;</code> 表示封包從外網那一側送出。</li>
+</ol>
+<p>下圖把整段 trace 放回處理順序，左邊是 <code>ovn-trace</code> 印出的各段，右邊是封包的來源與目的 IP 在哪裡改變：</p>
+<p><img alt="封包經 switch ACL 與 router 路由，再於 lr_out_snat 改寫來源 IP" src="../../assets/diagrams/os-s4d20-trace-path.svg" /></p>
+<p>我們可以從圖上看到，來源 IP 只在橘框 <code>lr_out_snat</code> 那一級改變，前面幾段都還是 <code>10.17.0.159</code>。右側紅框是另一種可能：ACL 的動作除了放行，還有 <code>drop</code>，也就是直接丟掉封包（<a href="https://www.ovn.org/support/dist-docs/ovn-nb.5.html">ovn-nb 手冊</a>）；<code>ovn-trace</code> 的詳細輸出會列出每個經過的 table 與執行的動作，封包若是被 ACL 丟掉，丟掉它的那一級就在 <code>day17-net</code> 的 ACL table 裡。</p>
+<p>這就是除錯時的用法。trace 出現 <code>drop;</code>，看是哪個 table 丟的，再對照那個 table 的比對條件，同時確認你填的 port、MAC、IP 和真實封包一致；欄位填錯，模擬的就是另一個封包。trace 一路走到 <code>output;</code>，表示 OVN 的邏輯規則放行了這個封包，接下來要往下查：主機上的 OpenFlow 是否已經套用（步驟 5）、實體介面與 MTU，以及拓樸圖裡主機的 MASQUERADE。</p>
+<p>開場那個情況，guest-agent 連的是主機上的 RabbitMQ（Day 18 的 <code>10.0.0.4</code>，port 5672），不是 <code>8.8.8.8</code>。模擬那條連線時，把 <code>ip4.dst</code> 換成 <code>10.0.0.4</code>，再加上 <code>tcp &amp;&amp; tcp.dst==5672</code>；手冊說明模擬的封包用 OVN 的邏輯運算式描述，欄位寫法見 <a href="https://www.ovn.org/support/dist-docs/ovn-sb.5.html">ovn-sb 手冊</a>。連線剛建立時的封包屬於新連線，可以搭配 <code>--ct=new</code> 各跑一次比較。</p>
+<h2 id="5-openflow">步驟 5：確認主機已有 OpenFlow 規則<a class="headerlink" href="#5-openflow" title="Permanent link">&para;</a></h2>
+<p>前面看的都是資料庫裡的規則。真正處理封包的是主機上的 <strong>br-int</strong>：Open vSwitch 的整合橋接器，VM 的虛擬網卡都接在它上面。每台主機的 <code>ovn-controller</code> 把 SB 的 logical flow 翻成 br-int 上的 OpenFlow 規則。</p>
+<p>先確認 br-int 上有規則。下面只數 <code>dump-flows</code> 印出幾行：</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>sudo<span class="w"> </span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>openvswitch_vswitchd<span class="w"> </span>ovs-ofctl<span class="w"> </span>dump-flows<span class="w"> </span>br-int<span class="w"> </span><span class="p">|</span><span class="w"> </span>wc<span class="w"> </span>-l
+</span></code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>2021
+</span></code></pre></div>
+<p>輸出有兩千多行，br-int 上確實有規則。行數只回答「有沒有」：如果接近零，照分層圖推論，該先查負責翻譯的 <code>ovn-controller</code>，而不是回頭改 NB 的設定。</p>
+<p>要從兩千多行裡找跟某台 VM 有關的規則，<a href="https://www.openvswitch.org/support/dist-docs/ovs-ofctl.8.txt">ovs-ofctl 手冊</a>說明 <code>dump-flows</code> 後面可以接比對條件，只印出符合的規則，例如 <code>dl_src=</code> 接上 <code>$VM_MAC</code>，列出比對這個來源 MAC 的規則。</p>
+<h2 id="_3">想一想<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
+<ol>
+<li><code>ovn-trace</code> 印出 <code>output;</code>，VM 卻仍然連不到外部服務。依拓樸圖，你接下來會查哪幾個地方？</li>
+<li>NB 裡的 router 已經有 SNAT 規則，主機上卻看不到對應的處理。設定在 NB 之後還要經過哪兩次轉換？各由哪個程式負責？</li>
+<li>你替安全群組新加了一條放行 TCP 443 的規則，想用 <code>ovn-trace</code> 確認它生效。模擬的封包要多描述哪些欄位？要不要加 <code>--ct=new</code>？<code>ls_in_acl_hint</code> 那兩行能告訴你答案嗎？</li>
+</ol>
+<h2 id="_4">小結<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
+<p>Neutron 的 network 與 router 在 OVN 裡是 logical switch 與 logical router，存在 NB；<code>ovn-northd</code> 把它們編譯成 SB 的 logical flow，各主機的 <code>ovn-controller</code> 再翻成 br-int 上的 OpenFlow。追查連線問題時，先用 <code>ovn-nbctl show</code> 和 <code>lr-nat-list</code> 對上 VM 的 port、所在的 switch、router 與 NAT 規則，再用 <code>ovn-trace</code> 模擬同一個封包：出現 <code>drop;</code> 就看是哪個 table 丟的；走到 <code>output;</code> 表示邏輯規則放行了，接著往主機的流表、介面與主機上的 NAT 查。Day 18 的 guest 能連回主機，在 trace 裡對應到的就是 <code>lr_out_snat</code> 那一行 <code>ct_snat(172.24.4.125)</code>。</p>
+<h2 id="_5">延伸閱讀<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
 <p>想再深入，可以從這幾份開始：</p>
 <ul>
 <li><a href="https://www.ovn.org/support/dist-docs/ovn-architecture.7.html">OVN architecture</a>：對照 NB、SB、northd 與 ovn-controller 的分工。</li>
 <li><a href="https://www.ovn.org/support/dist-docs/ovn-trace.8.html">ovn-trace 手冊</a>：查 microflow 欄位、連線追蹤假設與模擬限制。手冊對應網站目前版本，table 細節應再對照部署的 OVN 版本。</li>
 <li><a href="https://docs.openstack.org/neutron/2025.1/ovn/index.html">Neutron 2025.1 的 OVN 文件</a>：回到 Neutron 資源與 OVN 的整合方式。</li>
 </ul>
-<h2 id="_5">下一步<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
-<p><a href="../sprint4-day21-observability/">Day 21</a> 將分散的服務紀錄集中起來，並用 Prometheus 與 Grafana 觀察服務和主機狀態。</p>
+<h2 id="_6">下一步<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
+<p>Day 19 和這一章都是登入主機、一個指令一個指令查；服務一多，這樣很快就跟不上。<a href="../sprint4-day21-observability/">Day 21</a> 把分散的服務紀錄集中起來，並用 Prometheus 與 Grafana 觀察服務和主機狀態。</p>
 
 
 

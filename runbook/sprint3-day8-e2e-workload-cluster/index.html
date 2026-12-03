@@ -4313,7 +4313,7 @@
 </span></code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">Octavia precheck 的限制條件</p>
-<p>本章使用 amphora。<a href="https://raw.githubusercontent.com/openstack/kolla-ansible/stable/2025.1/ansible/roles/octavia/tasks/precheck.yml">Kolla-Ansible stable/2025.1 的 precheck</a> 會在三個條件同時成立時失敗:啟用 <code>octavia_auto_configure</code>、<code>octavia_network_type</code> 為 <code>tenant</code>、<code>neutron_plugin_agent</code> 不是 <code>openvswitch</code>。這項檢查沒有要求 <code>octavia_provider_drivers</code> 只能保留 <code>ovn</code>。</p>
+<p>本章使用 amphora。<a href="https://raw.githubusercontent.com/openstack/kolla-ansible/unmaintained/2025.1/ansible/roles/octavia/tasks/precheck.yml">Kolla-Ansible stable/2025.1 的 precheck</a> 會在三個條件同時成立時失敗:啟用 <code>octavia_auto_configure</code>、<code>octavia_network_type</code> 為 <code>tenant</code>、<code>neutron_plugin_agent</code> 不是 <code>openvswitch</code>。這項檢查沒有要求 <code>octavia_provider_drivers</code> 只能保留 <code>ovn</code>。</p>
 <p>要保留 amphora,可依<a href="https://docs.openstack.org/kolla-ansible/2025.1/reference/networking/octavia.html">官方 Octavia 設定文件</a>配置控制節點可連線的管理網路(通常使用 VLAN provider network),或停用 <code>octavia_auto_configure</code> 後手動註冊所需資源並填入設定;後者仍須確保 worker 與 health manager 能連到管理網路。這些替代配置本課沒有實跑。若在 <a href="../sprint4-day22-upgrade-backup/#mine-1">Day 22</a> 選擇只啟用 <code>ovn</code>,之後建立 LoadBalancer 就不能再指定本章的 <code>octavia_provider=amphora</code>。</p>
 </div>
 <h2 id="3-cluster-create_complete">步驟 3:看著 cluster 建到 CREATE_COMPLETE<a class="headerlink" href="#3-cluster-create_complete" title="Permanent link">&para;</a></h2>
