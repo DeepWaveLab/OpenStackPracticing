@@ -143,7 +143,7 @@ openstack coe cluster create k8s-lab --cluster-template k8s-v1.34.8-azure \
 ```
 
 !!! note "Octavia precheck 的限制條件"
-    本章使用 amphora。[Kolla-Ansible stable/2025.1 的 precheck](https://raw.githubusercontent.com/openstack/kolla-ansible/stable/2025.1/ansible/roles/octavia/tasks/precheck.yml) 會在三個條件同時成立時失敗:啟用 `octavia_auto_configure`、`octavia_network_type` 為 `tenant`、`neutron_plugin_agent` 不是 `openvswitch`。這項檢查沒有要求 `octavia_provider_drivers` 只能保留 `ovn`。
+    本章使用 amphora。[Kolla-Ansible stable/2025.1 的 precheck](https://raw.githubusercontent.com/openstack/kolla-ansible/unmaintained/2025.1/ansible/roles/octavia/tasks/precheck.yml) 會在三個條件同時成立時失敗:啟用 `octavia_auto_configure`、`octavia_network_type` 為 `tenant`、`neutron_plugin_agent` 不是 `openvswitch`。這項檢查沒有要求 `octavia_provider_drivers` 只能保留 `ovn`。
 
     要保留 amphora,可依[官方 Octavia 設定文件](https://docs.openstack.org/kolla-ansible/2025.1/reference/networking/octavia.html)配置控制節點可連線的管理網路(通常使用 VLAN provider network),或停用 `octavia_auto_configure` 後手動註冊所需資源並填入設定;後者仍須確保 worker 與 health manager 能連到管理網路。這些替代配置本課沒有實跑。若在 [Day 22](sprint4-day22-upgrade-backup.md#mine-1) 選擇只啟用 `ovn`,之後建立 LoadBalancer 就不能再指定本章的 `octavia_provider=amphora`。
 

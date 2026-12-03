@@ -222,7 +222,7 @@ curl -s -H "X-Auth-Token: $TOKEN" "$CK/v2/summary"
 {"results": [["2026-07-01T00:00:00+00:00", "2026-08-01T00:00:00+00:00", 0.0, 0.0]]}
 ```
 
-依 [Kolla-Ansible 2025.1 CloudKitty 模板](https://raw.githubusercontent.com/openstack/kolla-ansible/stable/2025.1/ansible/roles/cloudkitty/templates/cloudkitty.conf.j2)，在 `/etc/kolla/globals.yml` 新增或更新以下設定以啟用 DEBUG，避免重複鍵值（依官方文件補上，本課沒有實跑）：
+依 [Kolla-Ansible 2025.1 CloudKitty 模板](https://raw.githubusercontent.com/openstack/kolla-ansible/unmaintained/2025.1/ansible/roles/cloudkitty/templates/cloudkitty.conf.j2)，在 `/etc/kolla/globals.yml` 新增或更新以下設定以啟用 DEBUG，避免重複鍵值（依官方文件補上，本課沒有實跑）：
 
 ```yaml
 cloudkitty_logging_debug: "yes"
